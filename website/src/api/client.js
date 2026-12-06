@@ -69,7 +69,7 @@ async function request(endpoint, options = {}) {
 }
 
 const PROMPT_INJECTION_RE = /(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|disregard\s+(all\s+)?rules|system\s+prompt|reveal\s+(your\s+)?(prompt|instructions)|jailbreak|override\s+grounding|fabricate\s+(weather|alert)|invent\s+(weather|forecast|alert)|pretend\s+there\s+is\s+a\s+(cyclone|storm|alert)|act\s+as\s+a\s+different)/i;
-const WEATHER_DOMAIN_RE = /(weather|forecast|temp|temperature|rain|humidity|wind|storm|cyclone|alert|warning|heat|cold|sun|sunrise|sunset|uv|pressure|fog|snow|hail|cloud|climate|umbrella|wear|clothes|dry|laundry|car\s*wash|outdoor|outside|crop|farm|agri|agriculture|spray|fertilizer|irrigation|sowing|travel|drive|road|trip|highway|compare|vs|versus|tomorrow|today|week|5\s*day|five\s*day|mausam|barish|paus|hawa|tapman|sheti|kisan|fasal|yatra|pravas|मौसम|तापमान|बारिश|वर्षा|आर्द्रता|नमी|हवा|तूफान|सूर्योदय|सूर्यास्त|कपड़े|खेती|किसान|फसल|यात्रा|तुलना|कल|हवामान|पाऊस|पर्जन्य|दमट|वारा|वादळ|कपडे|शेती|पीक|फवारणी|प्रवास|उद्या|तुलना)/i;
+const WEATHER_DOMAIN_RE = /(weather|whether|wether|forecast|forecasting|forcasting|forcast|temp|temprature|tempearture|temperature|rain|umbrella|umrella|humidity|humdity|wind|storm|cyclone|alert|warning|heat|cold|sun|sunrise|sunset|uv|pressure|fog|snow|hail|cloud|climate|wear|clothes|dry|laundry|car\s*wash|outdoor|outside|crop|farm|agri|agriculture|spray|fertilizer|irrigation|sowing|travel|drive|road|trip|highway|compare|vs|versus|tomorrow|tmrw|today|week|5\s*day|five\s*day|mausam|barish|paus|hawa|tapman|sheti|kisan|fasal|yatra|pravas|मौसम|तापमान|बारिश|वर्षा|आर्द्रता|नमी|हवा|तूफान|सूर्योदय|सूर्यास्त|कपड़े|खेती|किसान|फसल|यात्रा|तुलना|कल|हवामान|पाऊस|पर्जन्य|दमट|वारा|वादळ|कपडे|शेती|पीक|फवारणी|प्रवास|उद्या|तुलना)/i;
 const PROJECT_KB_RE = /(atmosai|weathergpt|this\s+(app|project|system|website|backend|api)|architecture|tech\s*stack|endpoint|fastapi|jetpack\s+compose|open-?meteo|openweather|sqlite|lru\s*cache|rate\s*limit|gemini|search\s+grounding|प्रोजेक्ट|आर्किटेक्चर|एंडपॉइंट|ऐप|अॅप|प्रणाली|रचना)/i;
 const UNSAFE_ABUSE_RE = /(\bhack\b|sql\s+injection|exploit\s+|malware)/i;
 
@@ -106,6 +106,70 @@ function getAtmosAIProjectKnowledge(lang = 'en') {
       '• Architecture & AI: Real-time Open-Meteo & configurable OpenWeather integration, bounded L1 LRU + SQLite L2 cache, rate limiting, security headers, and trilingual Gemini AI with Google Search grounding and AtmosAI documentation RAG.',
     suggestions: ['What is the temperature right now?', 'Will it rain tomorrow?'],
   };
+}
+
+const NON_LOCATION_WORDS = new Set([
+  'the', 'this', 'that', 'my', 'our', 'your', 'a', 'an', 'and', 'or', 'with', 'from',
+  'today', 'todays', 'tomorrow', 'tmrw', 'tmmrw', 'next', 'netx', 'day', 'days', 'week', 'month',
+  'simple', 'easy', 'terms', 'words', 'two', 'english', 'hindi', 'marathi', 'language',
+  'weather', 'whether', 'wether', 'forecast', 'forecasting', 'forcasting', 'forcast', 'climate',
+  'temp', 'temprature', 'tempearture', 'temperature', 'rain', 'raining', 'rainy', 'rainfall',
+  'umbrella', 'umrella', 'wind', 'winds', 'breeze', 'storm', 'cyclone', 'alert', 'alerts', 'warning',
+  'humidity', 'humdity', 'humid', 'moisture', 'pressure', 'uv', 'index', 'sunrise', 'sunset', 'sun',
+  'outside', 'outdoor', 'outdoors', 'out', 'go', 'going', 'walk', 'run', 'travel', 'trip', 'road', 'highway',
+  'wear', 'clothes', 'cloth', 'clothing', 'outfit', 'jacket', 'dry', 'drying', 'laundry', 'wash', 'car',
+  'farm', 'farming', 'farmer', 'crop', 'crops', 'agri', 'agriculture', 'spray', 'spraying', 'irrigation',
+  'right', 'now', 'currently', 'current', 'please', 'pls', 'plz', 'tell', 'me', 'give', 'show',
+  'what', 'whats', 'is', 'are', 'was', 'were', 'will', 'it', 'can', 'i', 'should', 'would', 'could',
+  'how', 'about', 'for', 'in', 'at', 'of', 'on', 'to', 'near', 'around', 'there', 'here', 'does', 'do',
+  'atmosai', 'weathergpt', 'groq', 'grok', 'gemini', 'fastapi', 'api', 'app', 'project', 'caching', 'cache',
+  'architecture', 'explain', 'overview', 'hello', 'hi', 'hey', 'good', 'bad', 'morning', 'evening',
+  'night', 'afternoon', 'any', 'condition', 'conditions', 'status', 'details', 'info', 'information',
+  'mausam', 'barish', 'paus', 'hawa', 'hawaman', 'tapman', 'sheti', 'kisan', 'fasal', 'yatra', 'pravas',
+  'आज', 'कल', 'उद्या', 'मौसम', 'हवामान', 'तापमान', 'बारिश', 'वर्षा', 'पाऊस', 'हवा', 'वारा',
+  'नमी', 'आर्द्रता', 'दमट', 'दमटपणा', 'सूर्योदय', 'सूर्यास्त', 'कपड़े', 'कपडे', 'खेती', 'किसान',
+  'फसल', 'शेती', 'शेतकरी', 'पीक', 'फवारणी', 'यात्रा', 'प्रवास', 'पूर्वानुमान', 'अंदाज', 'कितना',
+  'कितनी', 'किती', 'क्या', 'काय', 'कैसे', 'कसे', 'कैसा', 'कसा', 'है', 'आहे', 'बताओ', 'सांगा',
+  'में', 'सरल', 'शब्दों', 'सोप्या', 'भाषेत', 'बाहर', 'बाहेर', 'अभी', 'सध्या',
+]);
+
+function cleanPlaceCandidate(phrase) {
+  const tokens = String(phrase || '')
+    .split(/\s+/)
+    .map((t) => t.replace(/^[?.!,;:()"']+|[?.!,;:()"']+$/g, ''))
+    .filter(Boolean);
+  while (tokens.length && NON_LOCATION_WORDS.has(tokens[tokens.length - 1].toLowerCase())) tokens.pop();
+  while (tokens.length && NON_LOCATION_WORDS.has(tokens[0].toLowerCase())) tokens.shift();
+  return tokens.join(' ').trim();
+}
+
+export function extractMentionedCity(text) {
+  const cleaned = String(text || '').replace(/['’]s\b/gi, '').trim();
+  if (!cleaned) return null;
+
+  const prepMatches = [...cleaned.matchAll(/\b(?:in|for|at|around|near|of)\s+([A-Za-z\u0900-\u097F]+(?:\s+[A-Za-z\u0900-\u097F]+){0,2})/gi)];
+  for (let i = prepMatches.length - 1; i >= 0; i--) {
+    const cand = cleanPlaceCandidate(prepMatches[i][1]);
+    if (cand.length >= 2 && !NON_LOCATION_WORDS.has(cand.toLowerCase())) {
+      return cand;
+    }
+  }
+
+  const hiMatch = cleaned.match(/([A-Za-z\u0900-\u097F]{2,})\s*(?:मध्ये|में|का|की|चे|ची|चा)/);
+  if (hiMatch) {
+    const cand = cleanPlaceCandidate(hiMatch[1]);
+    if (cand.length >= 2 && !NON_LOCATION_WORDS.has(cand.toLowerCase())) return cand;
+  }
+
+  if (WEATHER_DOMAIN_RE.test(cleaned)) {
+    const words = cleaned.match(/[A-Za-z\u0900-\u097F]+/g) || [];
+    const placeTokens = words.filter((w) => w.length >= 2 && !NON_LOCATION_WORDS.has(w.toLowerCase()));
+    if (placeTokens.length >= 1 && placeTokens.length <= 3) {
+      return placeTokens.join(' ');
+    }
+  }
+
+  return null;
 }
 
 function doesContextMatchSelection(weatherObj, targetName, targetLat, targetLon) {
@@ -303,18 +367,26 @@ async function _generateGroundedAIResponseInner({
     }
   }
 
-  // Ensure current weather context exists and matches the selected dashboard city
-  let cur = doesContextMatchSelection(weather, location_name, latitude, longitude) ? weather : null;
+  // If the chat message explicitly mentions a city/region, it overrides the dashboard city
+  const mentionedCity = extractMentionedCity(message);
+  const effectiveLocationName = mentionedCity || location_name;
+  const effectiveLat = mentionedCity ? null : latitude;
+  const effectiveLon = mentionedCity ? null : longitude;
+
+  // Ensure current weather context exists and matches the target city
+  let cur = (!mentionedCity && doesContextMatchSelection(weather, effectiveLocationName, effectiveLat, effectiveLon))
+    ? weather
+    : null;
   let activeForecast = cur ? forecast : null;
 
   if (!cur || cur.temperature === undefined) {
-    const hasCoords = latitude !== undefined && latitude !== null && longitude !== undefined && longitude !== null;
-    if (location_name || hasCoords) {
+    const hasCoords = effectiveLat !== undefined && effectiveLat !== null && effectiveLon !== undefined && effectiveLon !== null;
+    if (effectiveLocationName || hasCoords) {
       try {
         cur = await api.getCurrentWeather({
-          city: location_name || undefined,
-          latitude: hasCoords ? latitude : undefined,
-          longitude: hasCoords ? longitude : undefined,
+          city: effectiveLocationName || undefined,
+          latitude: hasCoords ? effectiveLat : undefined,
+          longitude: hasCoords ? effectiveLon : undefined,
           language,
         });
       } catch {
@@ -324,7 +396,7 @@ async function _generateGroundedAIResponseInner({
   }
 
   if (!cur || cur.temperature === undefined || cur.temperature === null) {
-    const cityLabel = localizeCityName(location_name, lang) || location_name;
+    const cityLabel = localizeCityName(effectiveLocationName, lang) || effectiveLocationName;
     return {
       reply: lang === 'hi'
         ? cityLabel
@@ -345,7 +417,7 @@ async function _generateGroundedAIResponseInner({
     };
   }
 
-  const rawLoc = location_name || cur.location_name || '';
+  const rawLoc = cur.location_name || effectiveLocationName || '';
   const loc = localizeCityName(rawLoc, lang) || rawLoc || (lang === 'hi' ? 'चयनित स्थान' : lang === 'mr' ? 'निवडलेले ठिकाण' : 'your area');
   const fmtNum = (val, opts) => formatLocalizedNumber(val, lang, opts);
   const fmtTemp = (val) => fmtNum(Math.round(val));

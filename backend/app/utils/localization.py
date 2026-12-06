@@ -37,6 +37,21 @@ def localize_city_name(name: Optional[str], language: str = "en") -> Optional[st
     return entry.get(language, entry["en"])
 
 
+_REVERSE_CITY_MAP: Dict[str, str] = {}
+for _en_key, _variants in CITY_TRANSLATIONS.items():
+    _canonical = _variants["en"]
+    for _val in _variants.values():
+        _REVERSE_CITY_MAP[_val.strip().lower()] = _canonical
+
+
+def canonical_city_name(name: Optional[str]) -> str:
+    """Resolve localized (Hindi/Marathi) city name back to canonical ASCII name for geocoding."""
+    if not name:
+        return ""
+    cleaned = name.strip()
+    return _REVERSE_CITY_MAP.get(cleaned.lower(), cleaned)
+
+
 _DEVANAGARI_TRANS = str.maketrans("0123456789", "०१२३४५६७८९")
 _MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 _MONTHS_HI = ["जन", "फ़र", "मार्च", "अप्रैल", "मई", "जून", "जुल", "अग", "सित", "अक्तू", "नव", "दिस"]

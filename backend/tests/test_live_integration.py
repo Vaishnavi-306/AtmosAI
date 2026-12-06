@@ -63,3 +63,30 @@ async def test_live_groq_chat_with_incomplete_and_typo_question(client):
     assert "Groq" in body["data"]["model"]
     assert "pune" in body["data"]["reply"].lower()
     assert len(body["data"]["reply"]) > 20
+
+
+@pytest.mark.asyncio
+async def test_live_groq_chat_ignores_dashboard_city_when_chat_mentions_other_city(client):
+    """Verify asking about Pune while dashboard is on Ahmedabad answers about Pune (no Ahmedabad)."""
+    from backend.app.config import settings
+
+    if not settings.GROQ_API_KEY.strip():
+        pytest.skip("GROQ_API_KEY not configured")
+
+    response = await client.post(
+        "/api/v1/chat",
+        json={
+            "message": "tempearture in pune",
+            "language": "en",
+            "latitude": 23.0225,
+            "longitude": 72.5714,
+            "location_name": "Ahmedabad",
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is True
+    assert "Groq" in body["data"]["model"]
+    reply_lower = body["data"]["reply"].lower()
+    assert "pune" in reply_lower
+    assert "ahmedabad" not in reply_lower

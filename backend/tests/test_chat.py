@@ -405,3 +405,46 @@ async def test_groq_assistant_handles_incomplete_typos_and_full_context(client, 
     )
     assert fb.status_code == 200
     assert "gsk_test_mock_key_999" not in fb.json()["data"]["reply"]
+
+
+async def test_chat_mentioned_city_overrides_dashboard_city(client, monkeypatch):
+    mock = MockWeatherProviderForChat()
+    monkeypatch.setattr(weather_service, "provider", mock)
+    monkeypatch.setattr(location_service, "provider", mock)
+
+    # Dashboard is set to Ahmedabad, but user explicitly asks about Pune with a typo
+    for query in [
+        "tempearture in pune",
+        "pune netx day whether forcasting",
+        "पुणे में मौसम कैसा है?",
+    ]:
+        resp = await client.post(
+            "/api/v1/chat",
+            json={
+                "message": query,
+                "language": "en",
+                "latitude": 23.0225,
+                "longitude": 72.5714,
+                "location_name": "Ahmedabad",
+            },
+        )
+        assert resp.status_code == 200
+        reply = resp.json()["data"]["reply"]
+        assert "Pune" in reply
+        assert "Ahmedabad" not in reply
+
+    # Unresolvable city mentioned in chat must NOT fall back to dashboard Ahmedabad
+    missing_resp = await client.post(
+        "/api/v1/chat",
+        json={
+            "message": "temperature in UnknownFantasyCityXYZ",
+            "language": "en",
+            "latitude": 23.0225,
+            "longitude": 72.5714,
+            "location_name": "Ahmedabad",
+        },
+    )
+    assert missing_resp.status_code == 200
+    missing_reply = missing_resp.json()["data"]["reply"]
+    assert "UnknownFantasyCityXYZ" in missing_reply
+    assert "Ahmedabad" not in missing_reply

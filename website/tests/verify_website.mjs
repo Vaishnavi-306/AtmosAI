@@ -11,7 +11,7 @@ import {
   formatLocalizedDate,
   formatLocalizedTime,
 } from '../src/i18n/translations.js';
-import { generateGroundedAIResponse } from '../src/api/client.js';
+import { generateGroundedAIResponse, extractMentionedCity } from '../src/api/client.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -193,4 +193,10 @@ test('AI grounded fallback strictly uses selected city and never fabricates unav
     });
     assert.ok(kbRes.reply.includes('FastAPI'), `Expected AtmosAI stack details in ${lang}`);
   }
+
+  // Explicitly mentioned cities in chat override dashboard context regardless of typos
+  assert.equal(extractMentionedCity('tempearture in pune'), 'pune');
+  assert.equal(extractMentionedCity('weather in new delhi tomorrow'), 'new delhi');
+  assert.equal(extractMentionedCity('pune netx day whether forcasting'), 'pune');
+  assert.equal(extractMentionedCity('what is temperature right now?'), null);
 });
