@@ -1,23 +1,15 @@
 import React from 'react';
 import { Clock, CloudRain } from 'lucide-react';
-import { translations, getLocale } from '../i18n/translations';
+import { translations, formatLocalizedNumber, formatLocalizedTime } from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 
 export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
-  const locale = getLocale(language);
 
   if (!hourly || hourly.length === 0) return null;
 
-  const formatHour = (timeStr) => {
-    try {
-      const d = new Date(timeStr);
-      return d.toLocaleTimeString(locale, { hour: 'numeric', hour12: true });
-    } catch {
-      return timeStr.split('T')[1] || timeStr;
-    }
-  };
+  const fmtNum = (val) => formatLocalizedNumber(val, language);
 
   return (
     <div
@@ -46,7 +38,7 @@ export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
             }`}
           >
             <span className={`text-xs font-semibold mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {idx === 0 ? t.today : formatHour(item.time)}
+              {idx === 0 ? t.today : formatLocalizedTime(item.time, language, { hour: 'numeric', hour12: true })}
             </span>
 
             <div className="my-1">
@@ -54,16 +46,16 @@ export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
             </div>
 
             <span className="text-base font-extrabold mt-2 tracking-tight">
-              {Math.round(item.temperature)}°
+              {fmtNum(Math.round(item.temperature))}°
             </span>
 
             {item.precipitation_probability !== null && item.precipitation_probability > 0 ? (
               <span className="text-[11px] font-bold text-sky-500 mt-1 flex items-center gap-0.5">
                 <CloudRain className="w-2.5 h-2.5" />
-                {Math.round(item.precipitation_probability)}%
+                {fmtNum(Math.round(item.precipitation_probability))}%
               </span>
             ) : (
-              <span className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>0%</span>
+              <span className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{fmtNum(0)}%</span>
             )}
           </div>
         ))}

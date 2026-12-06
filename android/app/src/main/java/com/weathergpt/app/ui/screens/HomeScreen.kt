@@ -167,7 +167,7 @@ fun HomeScreen(
         if (weatherState is UiState.Success) {
             val weather = (weatherState as UiState.Success<CurrentWeather>).data
             item {
-                MetricsSection(weather, strings)
+                MetricsSection(weather, language, strings)
             }
         }
 
@@ -182,7 +182,7 @@ fun HomeScreen(
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    HourlyForecastRow(forecast.hourly)
+                    HourlyForecastRow(forecast.hourly, language)
                 }
             }
 
@@ -196,7 +196,7 @@ fun HomeScreen(
                     )
                 }
                 items(forecast.daily, key = { it.date }) { day ->
-                    DailyForecastCard(day)
+                    DailyForecastCard(day, language)
                 }
             }
         }
@@ -239,13 +239,15 @@ fun HeroWeatherCard(weather: CurrentWeather, language: String, strings: AppStrin
                 Column {
                     Text(
                         text = LocalizedStrings.localizeCity(weather.locationName, language)
-                            .ifBlank { "${weather.latitude}, ${weather.longitude}" },
+                            .ifBlank { "${LocalizedStrings.formatNumber(weather.latitude, language, 2)}, ${LocalizedStrings.formatNumber(weather.longitude, language, 2)}" },
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = weather.provider,
+                        text = weather.observationTime.takeIf { it.isNotBlank() }?.let {
+                            "${LocalizedStrings.formatDate(it, language, "EEEE, d MMM")} • ${LocalizedStrings.formatTime(it, language)}"
+                        } ?: weather.provider,
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextSecondary
                     )
@@ -261,7 +263,7 @@ fun HeroWeatherCard(weather: CurrentWeather, language: String, strings: AppStrin
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "${weather.temperatureC.toInt()}°C",
+                text = "${LocalizedStrings.formatNumber(weather.temperatureC.toInt(), language, 0)}°C",
                 fontSize = 64.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = TextPrimary
@@ -277,7 +279,7 @@ fun HeroWeatherCard(weather: CurrentWeather, language: String, strings: AppStrin
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "${strings.feelsLike} ${weather.feelsLikeC.toInt()}°C",
+                text = "${strings.feelsLike} ${LocalizedStrings.formatNumber(weather.feelsLikeC.toInt(), language, 0)}°C",
                 fontSize = 14.sp,
                 color = TextSecondary
             )
@@ -286,7 +288,7 @@ fun HeroWeatherCard(weather: CurrentWeather, language: String, strings: AppStrin
 }
 
 @Composable
-fun MetricsSection(weather: CurrentWeather, strings: AppStrings) {
+fun MetricsSection(weather: CurrentWeather, language: String, strings: AppStrings) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -295,13 +297,13 @@ fun MetricsSection(weather: CurrentWeather, strings: AppStrings) {
             MetricCard(
                 icon = Icons.Default.WaterDrop,
                 title = strings.humidity,
-                value = "${weather.humidityPercent?.toInt() ?: "--"}%",
+                value = weather.humidityPercent?.let { "${LocalizedStrings.formatNumber(it.toInt(), language, 0)}%" } ?: "--",
                 modifier = Modifier.weight(1f)
             )
             MetricCard(
                 icon = Icons.Default.Air,
                 title = strings.windSpeed,
-                value = "${weather.windSpeedKmh?.toInt() ?: "--"} ${strings.unitKmh}",
+                value = weather.windSpeedKmh?.let { "${LocalizedStrings.formatNumber(it, language, 1)} ${strings.unitKmh}" } ?: "--",
                 modifier = Modifier.weight(1f)
             )
         }
@@ -312,13 +314,13 @@ fun MetricsSection(weather: CurrentWeather, strings: AppStrings) {
             MetricCard(
                 icon = Icons.Default.Umbrella,
                 title = strings.precipitation,
-                value = "${weather.precipitationMm ?: 0.0} ${strings.unitMm}",
+                value = "${LocalizedStrings.formatNumber(weather.precipitationMm ?: 0.0, language, 1)} ${strings.unitMm}",
                 modifier = Modifier.weight(1f)
             )
             MetricCard(
                 icon = Icons.Default.Speed,
                 title = strings.pressure,
-                value = "${weather.pressureHpa?.toInt() ?: "--"} ${strings.unitHpa}",
+                value = weather.pressureHpa?.let { "${LocalizedStrings.formatNumber(it.toInt(), language, 0)} ${strings.unitHpa}" } ?: "--",
                 modifier = Modifier.weight(1f)
             )
         }
@@ -329,13 +331,13 @@ fun MetricsSection(weather: CurrentWeather, strings: AppStrings) {
             MetricCard(
                 icon = Icons.Default.WbSunny,
                 title = strings.uvIndex,
-                value = weather.uvIndex?.toString() ?: "--",
+                value = weather.uvIndex?.let { LocalizedStrings.formatNumber(it, language, 1) } ?: "--",
                 modifier = Modifier.weight(1f)
             )
             MetricCard(
                 icon = Icons.Default.Schedule,
                 title = strings.sunrise,
-                value = weather.sunrise ?: "--:--",
+                value = LocalizedStrings.formatTime(weather.sunrise, language),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -377,7 +379,7 @@ fun MetricCard(
 }
 
 @Composable
-fun HourlyForecastRow(hourly: List<HourlyPoint>) {
+fun HourlyForecastRow(hourly: List<HourlyPoint>, language: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -394,7 +396,7 @@ fun HourlyForecastRow(hourly: List<HourlyPoint>) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = point.time.substringAfter("T").take(5),
+                        text = LocalizedStrings.formatTime(point.time, language, "h a"),
                         fontSize = 12.sp,
                         color = TextSecondary
                     )
@@ -407,7 +409,7 @@ fun HourlyForecastRow(hourly: List<HourlyPoint>) {
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "${point.temperatureC.toInt()}°",
+                        text = "${LocalizedStrings.formatNumber(point.temperatureC.toInt(), language, 0)}°",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextPrimary
@@ -419,7 +421,7 @@ fun HourlyForecastRow(hourly: List<HourlyPoint>) {
 }
 
 @Composable
-fun DailyForecastCard(day: DailyForecast) {
+fun DailyForecastCard(day: DailyForecast, language: String) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -435,7 +437,7 @@ fun DailyForecastCard(day: DailyForecast) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = day.date,
+                text = LocalizedStrings.formatDate(day.date, language),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = TextPrimary,
@@ -450,7 +452,7 @@ fun DailyForecastCard(day: DailyForecast) {
             )
 
             Text(
-                text = "${day.minTempC.toInt()}° / ${day.maxTempC.toInt()}°",
+                text = "${LocalizedStrings.formatNumber(day.minTempC.toInt(), language, 0)}° / ${LocalizedStrings.formatNumber(day.maxTempC.toInt(), language, 0)}°",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Cyan80

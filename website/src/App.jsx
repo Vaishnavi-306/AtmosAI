@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
 import CurrentWeather from './components/CurrentWeather';
 import HourlyForecast from './components/HourlyForecast';
@@ -42,6 +42,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
+  const fetchRequestIdRef = useRef(0);
 
   // Modals state
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -70,8 +71,13 @@ export default function App() {
   };
 
   const fetchWeatherData = async (targetCity = currentCity) => {
+    const requestId = ++fetchRequestIdRef.current;
     setIsLoading(true);
     setError(null);
+    // Clear stale previous city weather so AI Assistant never reads outdated city data
+    setWeather(null);
+    setForecast(null);
+    setAlerts([]);
 
     try {
       // 1. Fetch current weather
@@ -81,6 +87,7 @@ export default function App() {
         longitude: targetCity.longitude,
         language,
       });
+      if (fetchRequestIdRef.current !== requestId) return;
       setWeather(weatherData);
 
       // 2. Fetch forecast & alerts in parallel using resolved coordinates
@@ -98,13 +105,17 @@ export default function App() {
         }),
       ]);
 
+      if (fetchRequestIdRef.current !== requestId) return;
       setForecast(forecastData);
       setAlerts(alertsData);
     } catch (err) {
+      if (fetchRequestIdRef.current !== requestId) return;
       console.error('Weather fetch error:', err);
       setError(err.message || t.errorLoading);
     } finally {
-      setIsLoading(false);
+      if (fetchRequestIdRef.current === requestId) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -292,8 +303,11 @@ export default function App() {
       <AIChatModal
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
+        selectedCity={currentCity}
         weather={weather}
         forecast={forecast}
+        isWeatherLoading={isLoading}
+        weatherError={error}
         language={language}
         theme={theme}
       />

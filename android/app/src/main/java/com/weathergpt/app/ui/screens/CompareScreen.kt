@@ -156,13 +156,13 @@ fun ComparisonTable(w1: CurrentWeather, w2: CurrentWeather, language: String, st
             }
             HorizontalDivider(color = DarkSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
 
-            ComparisonRow(strings.temperatureLabel, "${w1.temperatureC.toInt()}°C", "${w2.temperatureC.toInt()}°C")
-            ComparisonRow(strings.feelsLike, "${w1.feelsLikeC.toInt()}°C", "${w2.feelsLikeC.toInt()}°C")
+            ComparisonRow(strings.temperatureLabel, "${LocalizedStrings.formatNumber(w1.temperatureC.toInt(), language, 0)}°C", "${LocalizedStrings.formatNumber(w2.temperatureC.toInt(), language, 0)}°C")
+            ComparisonRow(strings.feelsLike, "${LocalizedStrings.formatNumber(w1.feelsLikeC.toInt(), language, 0)}°C", "${LocalizedStrings.formatNumber(w2.feelsLikeC.toInt(), language, 0)}°C")
             ComparisonRow(strings.conditionLabel, w1.weatherDescription, w2.weatherDescription)
-            ComparisonRow(strings.humidity, "${w1.humidityPercent?.toInt() ?: "--"}%", "${w2.humidityPercent?.toInt() ?: "--"}%")
-            ComparisonRow(strings.windSpeed, "${w1.windSpeedKmh ?: "--"} ${strings.unitKmh}", "${w2.windSpeedKmh ?: "--"} ${strings.unitKmh}")
-            ComparisonRow(strings.pressure, "${w1.pressureHpa?.toInt() ?: "--"} ${strings.unitHpa}", "${w2.pressureHpa?.toInt() ?: "--"} ${strings.unitHpa}")
-            ComparisonRow(strings.precipitation, "${w1.precipitationMm ?: 0.0} ${strings.unitMm}", "${w2.precipitationMm ?: 0.0} ${strings.unitMm}")
+            ComparisonRow(strings.humidity, "${w1.humidityPercent?.let { LocalizedStrings.formatNumber(it.toInt(), language, 0) } ?: "--"}%", "${w2.humidityPercent?.let { LocalizedStrings.formatNumber(it.toInt(), language, 0) } ?: "--"}%")
+            ComparisonRow(strings.windSpeed, "${w1.windSpeedKmh?.let { LocalizedStrings.formatNumber(it, language, 1) } ?: "--"} ${strings.unitKmh}", "${w2.windSpeedKmh?.let { LocalizedStrings.formatNumber(it, language, 1) } ?: "--"} ${strings.unitKmh}")
+            ComparisonRow(strings.pressure, "${w1.pressureHpa?.let { LocalizedStrings.formatNumber(it.toInt(), language, 0) } ?: "--"} ${strings.unitHpa}", "${w2.pressureHpa?.let { LocalizedStrings.formatNumber(it.toInt(), language, 0) } ?: "--"} ${strings.unitHpa}")
+            ComparisonRow(strings.precipitation, "${LocalizedStrings.formatNumber(w1.precipitationMm ?: 0.0, language, 1)} ${strings.unitMm}", "${LocalizedStrings.formatNumber(w2.precipitationMm ?: 0.0, language, 1)} ${strings.unitMm}")
         }
     }
 }

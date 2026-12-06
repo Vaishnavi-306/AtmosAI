@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Calendar, CloudRain, Wind, MapPin, Sparkles } from 'lucide-react';
-import { translations, getLocale, localizeCityName } from '../i18n/translations';
+import { translations, formatLocalizedDate, formatLocalizedNumber, localizeCityName } from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 import HourlyForecast from './HourlyForecast';
 
@@ -15,24 +15,11 @@ export default function ForecastView({
 }) {
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
-  const locale = getLocale(language);
 
   if (!forecast || !forecast.daily) return null;
 
-  const formatDate = (dateStr) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString(locale, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const todayDateStr = new Date(weather?.observation_time || Date.now()).toLocaleDateString(locale, {
+  const fmtNum = (val, opts) => formatLocalizedNumber(val, language, opts);
+  const todayDateStr = formatLocalizedDate(weather?.observation_time || new Date(), language, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -130,7 +117,7 @@ export default function ForecastView({
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-extrabold text-sm sm:text-base">
-                        {isToday ? t.today : formatDate(item.date)}
+                        {isToday ? t.today : formatLocalizedDate(item.date, language)}
                       </p>
                       {isToday && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white">
@@ -150,26 +137,26 @@ export default function ForecastView({
                     <CloudRain className="w-4 h-4 text-sky-500" />
                     <span>
                       {item.precipitation_probability_max !== null && item.precipitation_probability_max > 0
-                        ? `${Math.round(item.precipitation_probability_max)}%`
-                        : '0%'}
+                        ? `${fmtNum(Math.round(item.precipitation_probability_max))}%`
+                        : `${fmtNum(0)}%`}
                     </span>
                     {item.precipitation_sum !== null && item.precipitation_sum > 0 && (
                       <span className={`text-[11px] font-normal ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        ({item.precipitation_sum}{t.unitMm})
+                        ({fmtNum(item.precipitation_sum, { maximumFractionDigits: 1 })}{t.unitMm})
                       </span>
                     )}
                   </div>
 
                   <div className="flex items-center gap-1.5" title={t.wind}>
                     <Wind className="w-4 h-4 text-teal-500" />
-                    <span>{Math.round(item.wind_speed_max || weather?.wind_speed || 10)} {t.unitKmh}</span>
+                    <span>{fmtNum(Math.round(item.wind_speed_max || weather?.wind_speed || 10))} {t.unitKmh}</span>
                   </div>
                 </div>
 
                 {/* Min / Max Temperature Bar */}
                 <div className="flex items-center gap-3 sm:w-48 justify-end">
                   <span className={`text-xs font-bold w-8 text-right ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {Math.round(item.temperature_min)}°
+                    {fmtNum(Math.round(item.temperature_min))}°
                   </span>
                   <div className={`h-2 flex-1 rounded-full overflow-hidden relative ${isDark ? 'bg-slate-700' : 'bg-sky-100'}`}>
                     <div
@@ -178,7 +165,7 @@ export default function ForecastView({
                     />
                   </div>
                   <span className="text-sm font-extrabold w-8 text-right">
-                    {Math.round(item.temperature_max)}°
+                    {fmtNum(Math.round(item.temperature_max))}°
                   </span>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Scale, ArrowRight, Loader2, Thermometer, Droplets, Wind, CloudRain } from 'lucide-react';
 import { api } from '../api/client';
-import { translations, localizeCityName } from '../i18n/translations';
+import { translations, formatLocalizedNumber, localizeCityName } from '../i18n/translations';
 
 export default function CityComparison({ isOpen, onClose, language, theme = 'dark' }) {
   const t = translations[language] || translations.en;
@@ -135,25 +135,25 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
                 <h3 className="font-bold text-base">{localizeCityName(item.location_name, language)}</h3>
                 <p className={`text-xs capitalize ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{item.weather_description}</p>
                 <div className="text-3xl font-extrabold my-2">
-                  {Math.round(item.temperature)}°C
+                  {formatLocalizedNumber(Math.round(item.temperature), language)}°C
                 </div>
 
                 <div className={`space-y-1.5 text-xs pt-2 border-t ${isDark ? 'border-slate-700/50 text-slate-300' : 'border-sky-200 text-slate-600'}`}>
                   <div className="flex justify-between">
                     <span>{t.feelsLike}:</span>
-                    <span className="font-semibold">{Math.round(item.apparent_temperature ?? item.temperature)}°C</span>
+                    <span className="font-semibold">{formatLocalizedNumber(Math.round(item.apparent_temperature ?? item.temperature), language)}°C</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t.humidity}:</span>
-                    <span className="font-semibold">{item.relative_humidity}%</span>
+                    <span className="font-semibold">{formatLocalizedNumber(item.relative_humidity, language)}%</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t.wind}:</span>
-                    <span className="font-semibold">{item.wind_speed} {t.unitKmh}</span>
+                    <span className="font-semibold">{formatLocalizedNumber(item.wind_speed, language, { maximumFractionDigits: 1 })} {t.unitKmh}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t.precipitation}:</span>
-                    <span className="font-semibold">{item.precipitation} {t.unitMm}</span>
+                    <span className="font-semibold">{formatLocalizedNumber(item.precipitation ?? 0, language, { maximumFractionDigits: 1 })} {t.unitMm}</span>
                   </div>
                 </div>
               </div>

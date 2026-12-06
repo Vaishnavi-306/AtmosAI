@@ -145,5 +145,13 @@ class ModelsAndApiContractTest {
         val mr = LocalizedStrings.forLanguage("mr")
         assertEquals("किमी/तास", mr.unitKmh)
         assertEquals("७-दिवसांचा अंदाज", mr.dailyForecast)
+
+        assertEquals("en-IN", LocalizedStrings.localeForLanguage("en").toLanguageTag())
+        assertEquals("hi-IN", LocalizedStrings.localeForLanguage("hi").toLanguageTag())
+        assertEquals("mr-IN", LocalizedStrings.localeForLanguage("mr").toLanguageTag())
+        assertEquals("27", LocalizedStrings.formatNumber(27, "en", 0))
+        assertEquals("२७", LocalizedStrings.formatNumber(27, "mr", 0))
+        assertFalse(LocalizedStrings.formatDate("2026-12-06", "mr").isBlank())
+        assertFalse(LocalizedStrings.formatTime("2026-12-06T06:15", "mr").isBlank())
     }
 }

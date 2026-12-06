@@ -10,8 +10,14 @@ class MockWeatherProviderForChat:
 
     async def get_current_weather(self, latitude: float, longitude: float, language: str = "en"):
         desc = "हल्की बारिश" if language == "hi" else "हलका पाऊस" if language == "mr" else "Light rain"
-        loc = "Mumbai" if abs(latitude - 19.07) < 0.5 else "Pune"
-        temp = 31.0 if loc == "Mumbai" else 26.0
+        if abs(latitude - 19.07) < 0.5:
+            loc, temp = "Mumbai", 31.0
+        elif abs(latitude - 28.61) < 0.5:
+            loc, temp = "Delhi", 22.0
+        elif abs(latitude - 21.14) < 0.5:
+            loc, temp = "Nagpur", 33.0
+        else:
+            loc, temp = "Pune", 26.0
         return CurrentWeatherData(
             latitude=latitude,
             longitude=longitude,
@@ -65,6 +71,10 @@ class MockWeatherProviderForChat:
             return [LocationResult(name="Pune", latitude=18.52, longitude=73.85, country="India")]
         if "mumbai" in q:
             return [LocationResult(name="Mumbai", latitude=19.07, longitude=72.87, country="India")]
+        if "delhi" in q:
+            return [LocationResult(name="Delhi", latitude=28.61, longitude=77.21, country="India")]
+        if "nagpur" in q:
+            return [LocationResult(name="Nagpur", latitude=21.15, longitude=79.09, country="India")]
         return []
 
     async def get_alerts(self, latitude: float, longitude: float, language: str = "en"):
@@ -169,3 +179,56 @@ async def test_chat_outdoor_advice(client, monkeypatch):
     data = response.json()
     assert data["success"] is True
     assert "outdoor" in data["data"]["reply"].lower() or "pune" in data["data"]["reply"].lower()
+
+
+async def test_chat_uses_selected_dashboard_city_across_cities(client, monkeypatch):
+    mock = MockWeatherProviderForChat()
+    monkeypatch.setattr(weather_service, "provider", mock)
+    monkeypatch.setattr(location_service, "provider", mock)
+
+    cases = [
+        ("Pune", 18.52, 73.85, 26.0),
+        ("Mumbai", 19.07, 72.87, 31.0),
+        ("Delhi", 28.61, 77.21, 22.0),
+        ("Nagpur", 21.15, 79.09, 33.0),
+    ]
+    for city, lat, lon, expected_temp in cases:
+        response = await client.post(
+            "/api/v1/chat",
+            json={
+                "message": "What is the temperature right now?",
+                "language": "en",
+                "latitude": lat,
+                "longitude": lon,
+                "location_name": city,
+            },
+        )
+        assert response.status_code == 200
+        reply = response.json()["data"]["reply"]
+        assert city in reply
+        assert str(expected_temp) in reply
+        assert "Ahmedabad" not in reply
+
+    # Also verify location_name alone (when coords are omitted) resolves Nagpur cleanly
+    resp_no_coords = await client.post(
+        "/api/v1/chat",
+        json={"message": "What is the temperature right now?", "language": "en", "location_name": "Nagpur"},
+    )
+    assert resp_no_coords.status_code == 200
+    assert "Nagpur" in resp_no_coords.json()["data"]["reply"]
+
+
+async def test_chat_unavailable_city_returns_safe_message(client, monkeypatch):
+    mock = MockWeatherProviderForChat()
+    monkeypatch.setattr(weather_service, "provider", mock)
+    monkeypatch.setattr(location_service, "provider", mock)
+
+    response = await client.post(
+        "/api/v1/chat",
+        json={"message": "What is the temperature right now?", "language": "en", "location_name": "UnknownTown"},
+    )
+    assert response.status_code == 200
+    reply = response.json()["data"]["reply"]
+    assert "UnknownTown" in reply
+    assert "unavailable" in reply.lower()
+    assert "Ahmedabad" not in reply

@@ -66,18 +66,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            textToSpeech?.language = Locale.ENGLISH
+            textToSpeech?.language = LocalizedStrings.localeForLanguage(viewModel.language.value)
         }
     }
 
     private fun speakText(text: String) {
         textToSpeech?.let { tts ->
-            val locale = when (viewModel.language.value) {
-                "hi" -> Locale("hi", "IN")
-                "mr" -> Locale("mr", "IN")
-                else -> Locale.ENGLISH
-            }
-            tts.language = locale
+            tts.language = LocalizedStrings.localeForLanguage(viewModel.language.value)
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AtmosAI_TTS")
         } ?: Toast.makeText(this, "Text-to-speech not ready", Toast.LENGTH_SHORT).show()
     }

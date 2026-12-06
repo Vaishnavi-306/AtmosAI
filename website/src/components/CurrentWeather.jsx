@@ -2,7 +2,14 @@ import React from 'react';
 import { 
   Thermometer, Droplets, Wind, Gauge, CloudRain, Sunrise, Sunset, Sparkles, MapPin, ChevronRight, Calendar 
 } from 'lucide-react';
-import { translations, getLocale, localizeCityName, localizeProviderName } from '../i18n/translations';
+import {
+  translations,
+  formatLocalizedDate,
+  formatLocalizedNumber,
+  formatLocalizedTime,
+  localizeCityName,
+  localizeProviderName,
+} from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 
 export default function CurrentWeather({ 
@@ -15,21 +22,11 @@ export default function CurrentWeather({
 }) {
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
-  const locale = getLocale(language);
 
   if (!weather) return null;
 
-  const formatTime = (isoString) => {
-    if (!isoString) return '--:--';
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return isoString;
-    }
-  };
-
-  const todayDateStr = new Date(weather.observation_time || Date.now()).toLocaleDateString(locale, {
+  const fmtNum = (val, opts) => formatLocalizedNumber(val, language, opts);
+  const todayDateStr = formatLocalizedDate(weather.observation_time || new Date(), language, {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
@@ -91,7 +88,7 @@ export default function CurrentWeather({
           <p className={`text-xs font-medium mt-1 flex items-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
             <span>{todayDateStr}</span>
             <span>•</span>
-            <span>{formatTime(weather.observation_time)}</span>
+            <span>{formatLocalizedTime(weather.observation_time, language)}</span>
           </p>
         </div>
 
@@ -144,7 +141,7 @@ export default function CurrentWeather({
                   isDark ? 'text-white' : 'text-slate-900'
                 }`}
               >
-                {Math.round(weather.temperature)}
+                {fmtNum(Math.round(weather.temperature))}
               </span>
               <span className="text-3xl sm:text-4xl font-light text-sky-500 ml-1">°C</span>
             </div>
@@ -167,7 +164,7 @@ export default function CurrentWeather({
             </div>
             <div>
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.feelsLike}</p>
-              <p className="text-base font-bold">{Math.round(weather.apparent_temperature)}°C</p>
+              <p className="text-base font-bold">{fmtNum(Math.round(weather.apparent_temperature))}°C</p>
             </div>
           </div>
         )}
@@ -188,7 +185,7 @@ export default function CurrentWeather({
             <Droplets className="w-4 h-4 text-sky-500" />
           </div>
           <span className="text-lg font-bold">
-            {weather.relative_humidity !== null ? `${weather.relative_humidity}%` : '--'}
+            {weather.relative_humidity !== null ? `${fmtNum(weather.relative_humidity)}%` : '--'}
           </span>
         </div>
 
@@ -205,7 +202,7 @@ export default function CurrentWeather({
             <Wind className="w-4 h-4 text-teal-500" />
           </div>
           <span className="text-lg font-bold">
-            {weather.wind_speed !== null ? `${weather.wind_speed} ${t.unitKmh}` : '--'}
+            {weather.wind_speed !== null ? `${fmtNum(weather.wind_speed, { maximumFractionDigits: 1 })} ${t.unitKmh}` : '--'}
           </span>
         </div>
 
@@ -222,7 +219,7 @@ export default function CurrentWeather({
             <CloudRain className="w-4 h-4 text-indigo-500" />
           </div>
           <span className="text-lg font-bold">
-            {weather.precipitation !== null ? `${weather.precipitation} ${t.unitMm}` : `0 ${t.unitMm}`}
+            {weather.precipitation !== null ? `${fmtNum(weather.precipitation, { maximumFractionDigits: 1 })} ${t.unitMm}` : `${fmtNum(0)} ${t.unitMm}`}
           </span>
         </div>
 
@@ -239,7 +236,7 @@ export default function CurrentWeather({
             <Gauge className="w-4 h-4 text-violet-500" />
           </div>
           <span className="text-lg font-bold">
-            {weather.surface_pressure !== null ? `${Math.round(weather.surface_pressure)} ${t.unitHpa}` : '--'}
+            {weather.surface_pressure !== null ? `${fmtNum(Math.round(weather.surface_pressure))} ${t.unitHpa}` : '--'}
           </span>
         </div>
 
@@ -256,7 +253,7 @@ export default function CurrentWeather({
             <Sunrise className="w-4 h-4 text-amber-500" />
           </div>
           <span className="text-lg font-bold">
-            {formatTime(weather.sunrise)}
+            {formatLocalizedTime(weather.sunrise, language)}
           </span>
         </div>
 
@@ -273,7 +270,7 @@ export default function CurrentWeather({
             <Sunset className="w-4 h-4 text-orange-500" />
           </div>
           <span className="text-lg font-bold">
-            {formatTime(weather.sunset)}
+            {formatLocalizedTime(weather.sunset, language)}
           </span>
         </div>
       </div>

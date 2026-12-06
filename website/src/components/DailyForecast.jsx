@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calendar, CloudRain, Wind } from 'lucide-react';
-import { translations, getLocale } from '../i18n/translations';
+import { translations, formatLocalizedDate, formatLocalizedNumber } from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 
 export default function DailyForecast({ daily, language, theme = 'dark', isDetailed = false }) {
@@ -9,18 +9,7 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
 
   if (!daily || daily.length === 0) return null;
 
-  const formatDate = (dateStr) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString(getLocale(language), {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const fmtNum = (val) => formatLocalizedNumber(val, language);
 
   return (
     <div
@@ -51,7 +40,7 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
             {/* Day and Condition */}
             <div className="w-32 shrink-0">
               <p className="font-bold">
-                {idx === 0 ? t.today : formatDate(item.date)}
+                {idx === 0 ? t.today : formatLocalizedDate(item.date, language)}
               </p>
               <p className={`text-xs capitalize truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {item.weather_description}
@@ -68,16 +57,16 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
               {item.precipitation_probability_max !== null && item.precipitation_probability_max > 0 ? (
                 <span className="text-sky-500 font-bold flex items-center gap-0.5">
                   <CloudRain className="w-3 h-3" />
-                  {Math.round(item.precipitation_probability_max)}%
+                  {fmtNum(Math.round(item.precipitation_probability_max))}%
                 </span>
               ) : (
-                <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>0%</span>
+                <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>{fmtNum(0)}%</span>
               )}
 
               {isDetailed && item.wind_speed_max !== undefined && (
                 <span className={`hidden sm:flex items-center gap-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   <Wind className="w-3 h-3 text-teal-500" />
-                  {Math.round(item.wind_speed_max)} {t.unitKmh}
+                  {fmtNum(Math.round(item.wind_speed_max))} {t.unitKmh}
                 </span>
               )}
             </div>
@@ -85,7 +74,7 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
             {/* Min & Max Temp Bar */}
             <div className="flex items-center gap-2.5 flex-1 justify-end max-w-xs">
               <span className={`text-xs font-semibold w-7 text-right ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                {Math.round(item.temperature_min)}°
+                {fmtNum(Math.round(item.temperature_min))}°
               </span>
               <div className={`h-2 flex-1 rounded-full overflow-hidden relative ${isDark ? 'bg-slate-700' : 'bg-sky-100'}`}>
                 <div 
@@ -94,7 +83,7 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
                 />
               </div>
               <span className="text-xs font-extrabold w-7 text-right">
-                {Math.round(item.temperature_max)}°
+                {fmtNum(Math.round(item.temperature_max))}°
               </span>
             </div>
           </div>

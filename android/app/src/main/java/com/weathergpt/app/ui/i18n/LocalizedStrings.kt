@@ -1,5 +1,10 @@
 package com.weathergpt.app.ui.i18n
 
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 data class AppStrings(
     val searchHint: String,
     val hourlyForecast: String,
@@ -52,6 +57,70 @@ object LocalizedStrings {
         "ahmedabad" to Triple("Ahmedabad", "अहमदाबाद", "अहमदाबाद"),
         "jaipur" to Triple("Jaipur", "जयपुर", "जयपूर"),
     )
+
+    fun localeForLanguage(lang: String): Locale = when (lang) {
+        "hi" -> Locale.forLanguageTag("hi-IN")
+        "mr" -> Locale.forLanguageTag("mr-IN")
+        else -> Locale.forLanguageTag("en-IN")
+    }
+
+    fun formatNumber(value: Number?, lang: String, maxFractionDigits: Int = 1): String {
+        if (value == null) return "--"
+        val nf = NumberFormat.getNumberInstance(localeForLanguage(lang)).apply {
+            maximumFractionDigits = maxFractionDigits
+            minimumFractionDigits = 0
+            isGroupingUsed = false
+        }
+        return nf.format(value)
+    }
+
+    private fun parseDateInput(raw: String?): Date? {
+        if (raw.isNullOrBlank()) return null
+        val cleaned = raw.trim()
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm",
+            "yyyy-MM-dd",
+            "HH:mm:ss",
+            "HH:mm",
+        )
+        for (pattern in patterns) {
+            try {
+                val parser = SimpleDateFormat(pattern, Locale.US).apply {
+                    isLenient = false
+                }
+                val parsed = parser.parse(cleaned)
+                if (parsed != null) return parsed
+            } catch (_: Exception) {
+            }
+        }
+        return null
+    }
+
+    fun formatDate(raw: String?, lang: String, pattern: String = "EEE, d MMM"): String {
+        if (raw.isNullOrBlank()) return ""
+        val parsed = parseDateInput(raw) ?: return raw
+        val locale = localeForLanguage(lang)
+        val formatter = SimpleDateFormat(pattern, locale).apply {
+            numberFormat = NumberFormat.getNumberInstance(locale)
+        }
+        return formatter.format(parsed)
+    }
+
+    fun formatTime(raw: String?, lang: String, pattern: String = "hh:mm a"): String {
+        if (raw.isNullOrBlank()) return "--:--"
+        val parsed = parseDateInput(raw) ?: return raw
+        val locale = localeForLanguage(lang)
+        val formatter = SimpleDateFormat(pattern, locale).apply {
+            numberFormat = NumberFormat.getNumberInstance(locale)
+        }
+        return formatter.format(parsed)
+    }
 
     fun localizeCity(name: String?, lang: String): String {
         if (name.isNullOrBlank()) return ""

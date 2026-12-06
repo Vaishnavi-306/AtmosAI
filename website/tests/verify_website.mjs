@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { translations, localizeCityName, localizeProviderName, getLocale } from '../src/i18n/translations.js';
+import {
+  translations,
+  localizeCityName,
+  localizeProviderName,
+  getLocale,
+  formatLocalizedNumber,
+  formatLocalizedDate,
+  formatLocalizedTime,
+} from '../src/i18n/translations.js';
+import { generateGroundedAIResponse } from '../src/api/client.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -89,8 +98,8 @@ test('accessibility contrast, heading hierarchy, layout stacking, and security h
   assert.ok(hdrs.includes('X-Frame-Options'), 'Missing X-Frame-Options in vercel.json');
 });
 
-test('city, provider, unit, and locale helpers translate values for hi and mr', () => {
-  assert.equal(getLocale('en'), 'en-US');
+test('city, provider, unit, and locale helpers translate values and format IN locales', () => {
+  assert.equal(getLocale('en'), 'en-IN');
   assert.equal(getLocale('hi'), 'hi-IN');
   assert.equal(getLocale('mr'), 'mr-IN');
   assert.equal(localizeCityName('Pune', 'hi'), 'पुणे');
@@ -102,4 +111,58 @@ test('city, provider, unit, and locale helpers translate values for hi and mr', 
   assert.equal(translations.mr.unitKmh, 'किमी/तास');
   assert.equal(translations.hi.sevenDaysLabel, '7 दिन');
   assert.equal(translations.mr.sevenDaysLabel, '७ दिवस');
+
+  assert.equal(formatLocalizedNumber(27, 'en'), '27');
+  assert.equal(formatLocalizedNumber(27, 'mr'), '२७');
+  assert.ok(formatLocalizedTime('2026-12-06T06:15:00', 'mr').includes('०६'));
+  assert.ok(formatLocalizedDate('2026-12-06', 'hi').includes('दिस'));
+  assert.ok(formatLocalizedDate('2026-12-06', 'mr').includes('६'));
+});
+
+test('AI grounded fallback strictly uses selected city and never fabricates unavailable weather', async () => {
+  const cities = [
+    { name: 'Pune', lat: 18.5204, lon: 73.8567, temp: 27 },
+    { name: 'Mumbai', lat: 19.076, lon: 72.8777, temp: 31 },
+    { name: 'Delhi', lat: 28.6139, lon: 77.209, temp: 21 },
+    { name: 'Nagpur', lat: 21.1458, lon: 79.0882, temp: 33 },
+  ];
+
+  for (const c of cities) {
+    const res = await generateGroundedAIResponse({
+      message: 'What is the temperature right now?',
+      language: 'en',
+      latitude: c.lat,
+      longitude: c.lon,
+      location_name: c.name,
+      weather: {
+        latitude: c.lat,
+        longitude: c.lon,
+        location_name: c.name,
+        temperature: c.temp,
+        apparent_temperature: c.temp,
+        weather_description: 'Clear sky',
+        relative_humidity: 45,
+        wind_speed: 8,
+        precipitation: 0,
+        sunrise: '06:15',
+        sunset: '18:30',
+      },
+      forecast: null,
+    });
+    assert.ok(res.reply.includes(c.name), `Expected reply to use ${c.name}`);
+    assert.ok(res.reply.includes(String(c.temp)), `Expected reply to include temp ${c.temp}`);
+    assert.ok(!res.reply.includes('Ahmedabad'), 'Reply must never fall back to Ahmedabad');
+  }
+
+  // Unavailable data without network/coordinates must return an unavailable notice instead of fake numbers
+  const unavailable = await generateGroundedAIResponse({
+    message: 'What is the temperature right now?',
+    language: 'mr',
+    latitude: null,
+    longitude: null,
+    location_name: null,
+    weather: null,
+    forecast: null,
+  });
+  assert.ok(unavailable.reply.includes('उपलब्ध नाही'), 'Should show unavailable notice instead of fake weather');
 });

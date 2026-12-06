@@ -59,7 +59,66 @@ const PROVIDER_TRANSLATIONS = {
 export function getLocale(lang = 'en') {
   if (lang === 'hi') return 'hi-IN';
   if (lang === 'mr') return 'mr-IN';
-  return 'en-US';
+  return 'en-IN';
+}
+
+export function parseDateSafe(input) {
+  if (!input) return null;
+  if (input instanceof Date) {
+    return Number.isNaN(input.getTime()) ? null : input;
+  }
+  const str = String(input).trim();
+  if (!str) return null;
+
+  // Bare HH:mm or HH:mm:ss string
+  const timeMatch = str.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (timeMatch) {
+    const h = Number(timeMatch[1]);
+    const m = Number(timeMatch[2]);
+    const s = Number(timeMatch[3] || 0);
+    return new Date(2000, 0, 1, h, m, s);
+  }
+
+  // Calendar date YYYY-MM-DD (parse in local timezone so date never shifts)
+  const dateOnlyMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnlyMatch) {
+    return new Date(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]));
+  }
+
+  const parsed = new Date(str);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function formatLocalizedNumber(value, lang = 'en', options = {}) {
+  if (value === null || value === undefined || value === '') return '--';
+  const num = Number(value);
+  if (Number.isNaN(num)) return String(value);
+  try {
+    return new Intl.NumberFormat(getLocale(lang), options).format(num);
+  } catch {
+    return String(num);
+  }
+}
+
+export function formatLocalizedDate(dateInput, lang = 'en', options = { weekday: 'short', month: 'short', day: 'numeric' }) {
+  const d = parseDateSafe(dateInput);
+  if (!d) return dateInput ? String(dateInput) : '';
+  try {
+    return new Intl.DateTimeFormat(getLocale(lang), options).format(d);
+  } catch {
+    return String(dateInput);
+  }
+}
+
+export function formatLocalizedTime(timeInput, lang = 'en', options = { hour: '2-digit', minute: '2-digit', hour12: true }) {
+  if (!timeInput) return '--:--';
+  const d = parseDateSafe(timeInput);
+  if (!d) return String(timeInput);
+  try {
+    return new Intl.DateTimeFormat(getLocale(lang), options).format(d);
+  } catch {
+    return String(timeInput);
+  }
 }
 
 export function localizeCityName(name, lang = 'en') {

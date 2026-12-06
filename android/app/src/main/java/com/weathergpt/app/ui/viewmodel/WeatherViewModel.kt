@@ -192,13 +192,16 @@ class WeatherViewModel(
         _isChatLoading.value = true
 
         viewModelScope.launch {
-            val coords = _currentCoords.value
+            val activeCity = _currentCity.value
+            val lang = _language.value
+            val currentWeatherSuccess = _weatherState.value as? UiState.Success<CurrentWeather>
+            val coords = if (currentWeatherSuccess != null) _currentCoords.value else null
             val req = ChatRequest(
                 message = userMsg.content,
-                language = _language.value,
+                language = lang,
                 latitude = coords?.first,
                 longitude = coords?.second,
-                locationName = _currentCity.value,
+                locationName = activeCity,
                 history = updatedList.takeLast(6)
             )
 
@@ -208,10 +211,16 @@ class WeatherViewModel(
                 onSuccess = { resp ->
                     _chatMessages.value = _chatMessages.value + ChatMessage("assistant", resp.reply)
                 },
-                onFailure = { err ->
+                onFailure = {
+                    val localizedCity = LocalizedStrings.localizeCity(activeCity, lang).ifBlank { activeCity }
+                    val unavailableMsg = when (lang) {
+                        "hi" -> "क्षमा करें, '$localizedCity' के लिए लाइव मौसम डेटा अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद पुनः प्रयास करें।"
+                        "mr" -> "क्षमस्व, '$localizedCity' साठी थेट हवामान माहिती सध्या उपलब्ध नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा."
+                        else -> "Sorry, live weather data for '$localizedCity' is currently unavailable. Please try again shortly."
+                    }
                     _chatMessages.value = _chatMessages.value + ChatMessage(
                         "assistant",
-                        "Sorry, I encountered an issue retrieving live weather details: ${err.message}"
+                        unavailableMsg
                     )
                 }
             )

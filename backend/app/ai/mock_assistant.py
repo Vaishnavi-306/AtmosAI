@@ -139,9 +139,29 @@ class SafeAIAssistant(AIAssistantService):
                 suggestions=suggestions,
             )
 
-        # If no location or weather context is available
+        # If weather data is unavailable for a requested/selected city, return a clear notice
+        unavailable_city = (weather_context or {}).get("unavailable_city") or request.location_name
         if not weather_context or weather_context.get("temperature") is None:
-            if lang == "hi":
+            if unavailable_city:
+                if lang == "hi":
+                    reply = (
+                        f"क्षमा करें, '{unavailable_city}' के लिए वास्तविक समय मौसम डेटा अभी उपलब्ध नहीं है। "
+                        "कृपया शहर का नाम जांचें या थोड़ी देर बाद पुनः प्रयास करें।"
+                    )
+                    suggestions = [f"{unavailable_city} का मौसम", "पुणे और मुंबई के मौसम की तुलना करें"]
+                elif lang == "mr":
+                    reply = (
+                        f"क्षमस्व, '{unavailable_city}' साठी थेट हवामान माहिती सध्या उपलब्ध नाही. "
+                        "कृपया शहराचे नाव तपासा किंवा थोड्या वेळाने पुन्हा प्रयत्न करा."
+                    )
+                    suggestions = [f"{unavailable_city} चे हवामान", "पुणे आणि मुंबई हवामान तुलना"]
+                else:
+                    reply = (
+                        f"Sorry, live weather data for '{unavailable_city}' is currently unavailable. "
+                        "Please verify the selected city or try again shortly."
+                    )
+                    suggestions = ["What is the temperature right now?", "Compare Pune and Mumbai"]
+            elif lang == "hi":
                 reply = (
                     "कृपया अपने शहर या स्थान का नाम बताएं (जैसे: 'पुणे का मौसम' या 'मुंबई में बारिश होगी क्या?'), ताकि मैं सटीक मौसम जानकारी दे सकूँ।"
                 )
@@ -176,7 +196,10 @@ class SafeAIAssistant(AIAssistantService):
         forecast_list = weather_context.get("forecast") or []
 
         # Intent detection
-        is_tomorrow_rain = any(k in query for k in ["tomorrow", "कल", "उद्या"]) and any(k in query for k in ["rain", "barish", "paus", "बारिश", "पाऊस", "छाता", "umbrella"])
+        is_tomorrow_rain = (
+            any(k in query for k in ["tomorrow", "tmrw", "next day", "netx day", "कल", "उद्या"])
+            and any(k in query for k in ["rain", "barish", "paus", "बारिश", "पाऊस", "छाता", "umbrella", "forecast", "forcast", "weather", "whether", "मौसम", "हवामान"])
+        )
         is_five_days = any(k in query for k in ["five day", "5 day", "next 5", "5 दिवस", "५ दिवस", "५ दिन", "5 दिन", "week"])
         is_temp = any(k in query for k in ["temp", "temperature", "hot", "cold", "warm", "degree", "heat", "तापमान", "गर्मी", "ठंड", "सर्दी", "उष्णता", "थंड"])
         is_drying = any(k in query for k in ["dry", "drying", "laundry", "wash", "car wash", "सुखा", "वाळव", "धोना", "गाड़ी धो", "गाडी धु"])

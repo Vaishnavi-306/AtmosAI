@@ -5,9 +5,88 @@ import {
 import { api } from '../api/client';
 import { translations, localizeCityName } from '../i18n/translations';
 
-export default function AIChatModal({ isOpen, onClose, weather, forecast, language, theme = 'dark' }) {
+function doesWeatherMatchCity(weatherObj, cityObj, language) {
+  if (!weatherObj || weatherObj.temperature === undefined || weatherObj.temperature === null) {
+    return false;
+  }
+  if (!cityObj) return true;
+
+  const hasCityCoords =
+    cityObj.latitude !== undefined &&
+    cityObj.latitude !== null &&
+    cityObj.longitude !== undefined &&
+    cityObj.longitude !== null;
+  const hasWeatherCoords =
+    weatherObj.latitude !== undefined &&
+    weatherObj.latitude !== null &&
+    weatherObj.longitude !== undefined &&
+    weatherObj.longitude !== null;
+
+  if (hasCityCoords && hasWeatherCoords) {
+    const dLat = Math.abs(Number(weatherObj.latitude) - Number(cityObj.latitude));
+    const dLon = Math.abs(Number(weatherObj.longitude) - Number(cityObj.longitude));
+    if (dLat <= 0.15 && dLon <= 0.15) {
+      return true;
+    }
+  }
+
+  if (cityObj.name && weatherObj.location_name) {
+    const wName = String(weatherObj.location_name).trim().toLowerCase();
+    const targetNames = new Set([
+      String(cityObj.name).trim().toLowerCase(),
+      localizeCityName(cityObj.name, language).trim().toLowerCase(),
+      localizeCityName(cityObj.name, 'en').trim().toLowerCase(),
+    ]);
+    return targetNames.has(wName);
+  }
+
+  return false;
+}
+
+export default function AIChatModal({
+  isOpen,
+  onClose,
+  selectedCity = null,
+  weather,
+  forecast,
+  isWeatherLoading = false,
+  weatherError = null,
+  language,
+  theme = 'dark',
+}) {
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
+
+  const matchedWeather = doesWeatherMatchCity(weather, selectedCity, language) ? weather : null;
+  const matchedForecast = matchedWeather ? forecast : null;
+  const activeCityName = selectedCity?.name || matchedWeather?.location_name || '';
+  const activeLatitude = selectedCity?.latitude ?? matchedWeather?.latitude ?? null;
+  const activeLongitude = selectedCity?.longitude ?? matchedWeather?.longitude ?? null;
+  const selectedCityRef = useRef({
+    name: activeCityName,
+    latitude: activeLatitude,
+    longitude: activeLongitude,
+    weather: matchedWeather,
+    forecast: matchedForecast,
+    weatherError,
+  });
+
+  useEffect(() => {
+    selectedCityRef.current = {
+      name: activeCityName,
+      latitude: activeLatitude,
+      longitude: activeLongitude,
+      weather: matchedWeather,
+      forecast: matchedForecast,
+      weatherError,
+    };
+  }, [activeCityName, activeLatitude, activeLongitude, matchedWeather, matchedForecast, weatherError]);
+
+  useEffect(() => {
+    if (isOpen && typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }, [isOpen, activeCityName, activeLatitude, activeLongitude]);
 
   const getWelcomeMessage = (lang) => (
     lang === 'hi'
@@ -100,7 +179,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
 
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-US';
+      recognition.lang = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-IN';
       recognition.continuous = false;
       recognition.interimResults = false;
 
@@ -126,7 +205,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
     if (!window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-US';
+    utterance.lang = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-IN';
     window.speechSynthesis.speak(utterance);
   };
 
@@ -134,6 +213,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
     const text = (messageToSend || input).trim();
     if (!text || isLoading) return;
 
+    const currentCtx = selectedCityRef.current;
     setInput('');
     const newMessages = [...messages, { role: 'user', content: text }];
     setMessages(newMessages);
@@ -143,11 +223,11 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
       const res = await api.sendChatMessage({
         message: text,
         language,
-        latitude: weather?.latitude,
-        longitude: weather?.longitude,
-        location_name: weather?.location_name,
-        weather,
-        forecast,
+        latitude: currentCtx.latitude,
+        longitude: currentCtx.longitude,
+        location_name: currentCtx.name || null,
+        weather: currentCtx.weather,
+        forecast: currentCtx.forecast,
       });
 
       setMessages([
@@ -206,7 +286,11 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
                 {t.aiAssistant}
               </h2>
               <p className="text-xs text-sky-500">
-                {weather?.location_name ? `${t.groundedInPrefix} ${localizeCityName(weather.location_name, language)}` : t.readyForQueries}
+                {activeCityName
+                  ? `${t.groundedInPrefix} ${localizeCityName(activeCityName, language)}`
+                  : isWeatherLoading
+                    ? t.loadingWeather
+                    : t.readyForQueries}
               </p>
             </div>
           </div>

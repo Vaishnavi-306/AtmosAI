@@ -12,6 +12,7 @@ from backend.app.ai.mock_assistant import SafeAIAssistant
 from backend.app.schemas.chat import ChatRequest, ChatResponse
 from backend.app.services.weather_service import weather_service
 from backend.app.services.location_service import location_service
+from backend.app.utils.localization import localize_city_name
 from backend.app.utils.logger import logger
 
 
@@ -112,22 +113,27 @@ class ChatService:
             except Exception as e:
                 logger.warning(f"City comparison fetch failed: {str(e)}")
 
-        # Single city / coordinate resolution
+        # Single city / coordinate resolution anchored to selected dashboard city
         resolved_lat = request.latitude
         resolved_lon = request.longitude
         resolved_name = request.location_name
+        unavailable_city: Optional[str] = None
 
-        if (resolved_lat is None or resolved_lon is None) and extracted_cities:
-            candidate = extracted_cities[0]
-            try:
-                geo = await location_service.search_locations(candidate, count=1, language=request.language)
-                if geo.results:
-                    match = geo.results[0]
-                    resolved_lat = match.latitude
-                    resolved_lon = match.longitude
-                    resolved_name = match.name
-            except Exception as e:
-                logger.warning(f"Could not resolve extracted city '{candidate}': {str(e)}")
+        if resolved_lat is None or resolved_lon is None:
+            candidate = resolved_name or (extracted_cities[0] if extracted_cities else None)
+            if candidate:
+                try:
+                    geo = await location_service.search_locations(candidate, count=1, language=request.language)
+                    if geo.results:
+                        match = geo.results[0]
+                        resolved_lat = match.latitude
+                        resolved_lon = match.longitude
+                        resolved_name = resolved_name or match.name
+                    else:
+                        unavailable_city = candidate
+                except Exception as e:
+                    logger.warning(f"Could not resolve city '{candidate}': {str(e)}")
+                    unavailable_city = candidate
 
         if resolved_lat is not None and resolved_lon is not None:
             try:
@@ -135,10 +141,16 @@ class ChatService:
                     resolved_lat, resolved_lon, language=request.language
                 )
 
-                # Fetch forecast if query asks for tomorrow or 5 days
+                # Fetch forecast if query asks for tomorrow / next day / multi-day outlook
                 forecast_data = None
                 query_lower = request.message.lower()
-                if any(k in query_lower for k in ["tomorrow", "कल", "उद्या", "5 day", "five day", "week", "पुढील", "अगले"]):
+                if any(
+                    k in query_lower
+                    for k in [
+                        "tomorrow", "tmrw", "next day", "forecast", "forcast",
+                        "कल", "उद्या", "5 day", "five day", "week", "पुढील", "अगले",
+                    ]
+                ):
                     try:
                         forecast = await weather_service.get_forecast(resolved_lat, resolved_lon, days=5, language=request.language)
                         forecast_data = [
@@ -155,10 +167,13 @@ class ChatService:
                     except Exception as fe:
                         logger.warning(f"Could not fetch forecast for chat: {str(fe)}")
 
+                raw_name = resolved_name or current.location_name
+                localized_name = localize_city_name(raw_name, request.language) if raw_name else None
+
                 weather_context = {
                     "latitude": current.latitude,
                     "longitude": current.longitude,
-                    "location_name": resolved_name or current.location_name,
+                    "location_name": localized_name,
                     "temperature": current.temperature,
                     "apparent_temperature": current.apparent_temperature,
                     "weather_description": current.weather_description,
@@ -174,9 +189,16 @@ class ChatService:
                 }
             except Exception as e:
                 logger.warning(f"Could not fetch weather context for chat: {str(e)}")
+                weather_context = {
+                    "unavailable_city": resolved_name or f"({resolved_lat:.2f}, {resolved_lon:.2f})",
+                    "comparison": comparison_context,
+                }
 
-        elif comparison_context:
-            weather_context = {"comparison": comparison_context}
+        elif comparison_context or unavailable_city:
+            weather_context = {
+                "comparison": comparison_context,
+                "unavailable_city": unavailable_city,
+            }
 
         return await self.assistant.generate_response(request, weather_context=weather_context)
 

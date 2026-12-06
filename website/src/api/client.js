@@ -4,7 +4,14 @@
  * with automatic fallback to live meteorological APIs (Open-Meteo) for high reliability.
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
+import {
+  formatLocalizedDate,
+  formatLocalizedNumber,
+  formatLocalizedTime,
+  localizeCityName,
+} from '../i18n/translations.js';
+
+const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || 'http://localhost:8000/api/v1';
 
 // WMO Weather Interpretation Codes translated to English, Hindi, and Marathi
 const WMO_DESCRIPTIONS = {
@@ -64,8 +71,52 @@ const PROMPT_INJECTION_RE = /(ignore\s+(all\s+)?(previous|prior|above)\s+instruc
 const WEATHER_DOMAIN_RE = /(weather|forecast|temp|temperature|rain|humidity|wind|storm|cyclone|alert|warning|heat|cold|sun|sunrise|sunset|uv|pressure|fog|snow|hail|cloud|climate|umbrella|wear|clothes|dry|laundry|car\s*wash|outdoor|outside|crop|farm|agri|agriculture|spray|fertilizer|irrigation|sowing|travel|drive|road|trip|highway|compare|vs|versus|tomorrow|today|week|5\s*day|five\s*day|mausam|barish|paus|hawa|tapman|sheti|kisan|fasal|yatra|pravas|मौसम|तापमान|बारिश|वर्षा|आर्द्रता|नमी|हवा|तूफान|सूर्योदय|सूर्यास्त|कपड़े|खेती|किसान|फसल|यात्रा|तुलना|कल|हवामान|पाऊस|पर्जन्य|दमट|वारा|वादळ|कपडे|शेती|पीक|फवारणी|प्रवास|उद्या|तुलना)/i;
 const OFF_TOPIC_RE = /(write\s+(a\s+)?(python|java|code|script|essay|poem)|solve\s+math|bitcoin|crypto|stock\s+price|election|president|prime\s+minister|movie\s+review|recipe\s+for|hack\s+|sql\s+injection)/i;
 
+function doesContextMatchSelection(weatherObj, targetName, targetLat, targetLon) {
+  if (!weatherObj || weatherObj.temperature === undefined || weatherObj.temperature === null) {
+    return false;
+  }
+  const hasTargetCoords =
+    targetLat !== undefined && targetLat !== null && targetLon !== undefined && targetLon !== null;
+  const hasWeatherCoords =
+    weatherObj.latitude !== undefined &&
+    weatherObj.latitude !== null &&
+    weatherObj.longitude !== undefined &&
+    weatherObj.longitude !== null;
+
+  if (hasTargetCoords && hasWeatherCoords) {
+    if (
+      Math.abs(Number(weatherObj.latitude) - Number(targetLat)) <= 0.15 &&
+      Math.abs(Number(weatherObj.longitude) - Number(targetLon)) <= 0.15
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  if (targetName && weatherObj.location_name) {
+    const wName = String(weatherObj.location_name).trim().toLowerCase();
+    const candidates = new Set([
+      String(targetName).trim().toLowerCase(),
+      localizeCityName(targetName, 'en').trim().toLowerCase(),
+      localizeCityName(targetName, 'hi').trim().toLowerCase(),
+      localizeCityName(targetName, 'mr').trim().toLowerCase(),
+    ]);
+    return candidates.has(wName);
+  }
+
+  return !targetName && !hasTargetCoords;
+}
+
 // Advanced Client-Side Real-Time Meteorological Reasoning Engine
-async function generateGroundedAIResponse({ message, language = 'en', weather, forecast, location_name }) {
+export async function generateGroundedAIResponse({
+  message,
+  language = 'en',
+  latitude = null,
+  longitude = null,
+  location_name = null,
+  weather,
+  forecast,
+}) {
   const q = (message || '').toLowerCase().trim();
   const lang = (language === 'hi' || language === 'mr') ? language : 'en';
 
@@ -202,51 +253,84 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
     }
   }
 
-  // Ensure current weather context exists
-  let cur = weather;
+  // Ensure current weather context exists and matches the selected dashboard city
+  let cur = doesContextMatchSelection(weather, location_name, latitude, longitude) ? weather : null;
+  let activeForecast = cur ? forecast : null;
+
   if (!cur || cur.temperature === undefined) {
-    try {
-      cur = await api.getCurrentWeather({ city: location_name, language });
-    } catch {
-      cur = {
-        location_name: location_name || 'Current Location',
-        temperature: 25.0,
-        apparent_temperature: 25.0,
-        weather_description: 'Clear sky',
-        relative_humidity: 50,
-        precipitation: 0.0,
-        wind_speed: 10.0,
-        sunrise: '06:15',
-        sunset: '18:30',
-      };
+    const hasCoords = latitude !== undefined && latitude !== null && longitude !== undefined && longitude !== null;
+    if (location_name || hasCoords) {
+      try {
+        cur = await api.getCurrentWeather({
+          city: location_name || undefined,
+          latitude: hasCoords ? latitude : undefined,
+          longitude: hasCoords ? longitude : undefined,
+          language,
+        });
+      } catch {
+        cur = null;
+      }
     }
   }
 
-  const loc = cur.location_name || location_name || 'your area';
-  const temp = Math.round(cur.temperature);
-  const feels = Math.round(cur.apparent_temperature ?? cur.temperature);
-  const desc = cur.weather_description || 'Clear sky';
-  const humidity = cur.relative_humidity ?? 50;
-  const wind = cur.wind_speed ?? 10;
-  const precip = cur.precipitation ?? 0.0;
-  const daily = forecast?.daily || [];
-  const hourly = forecast?.hourly || [];
+  if (!cur || cur.temperature === undefined || cur.temperature === null) {
+    const cityLabel = localizeCityName(location_name, lang) || location_name;
+    return {
+      reply: lang === 'hi'
+        ? cityLabel
+          ? `क्षमा करें, '${cityLabel}' के लिए वास्तविक समय मौसम डेटा अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद पुनः प्रयास करें या दूसरा स्थान चुनें।`
+          : 'क्षमा करें, चयनित स्थान के लिए मौसम डेटा अभी उपलब्ध नहीं है। कृपया शहर चुनें और पुनः प्रयास करें।'
+        : lang === 'mr'
+        ? cityLabel
+          ? `क्षमस्व, '${cityLabel}' साठी थेट हवामान माहिती सध्या उपलब्ध नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा किंवा दुसरे शहर निवडा.`
+          : 'क्षमस्व, निवडलेल्या शहरासाठी हवामान माहिती सध्या उपलब्ध नाही. कृपया शहर निवडा आणि पुन्हा प्रयत्न करा.'
+        : cityLabel
+          ? `Sorry, live weather data for '${cityLabel}' is currently unavailable. Please check your connection or try again shortly.`
+          : 'Sorry, live weather data is currently unavailable. Please select a city and try again.',
+      suggestions: lang === 'hi'
+        ? ['पुणे और मुंबई के मौसम की तुलना करें', 'पुनः प्रयास करें']
+        : lang === 'mr'
+        ? ['पुणे आणि मुंबई हवामान तुलना', 'पुन्हा प्रयत्न करा']
+        : ['Compare Pune and Mumbai weather', 'What is the temperature right now?'],
+    };
+  }
 
-  const formatClock = (isoStr) => {
-    if (!isoStr) return '--:--';
+  const rawLoc = location_name || cur.location_name || '';
+  const loc = localizeCityName(rawLoc, lang) || rawLoc || (lang === 'hi' ? 'चयनित स्थान' : lang === 'mr' ? 'निवडलेले ठिकाण' : 'your area');
+  const fmtNum = (val, opts) => formatLocalizedNumber(val, lang, opts);
+  const fmtTemp = (val) => fmtNum(Math.round(val));
+  const tempVal = Math.round(cur.temperature);
+  const feelsVal = Math.round(cur.apparent_temperature ?? cur.temperature);
+  const temp = fmtTemp(cur.temperature);
+  const feels = fmtTemp(cur.apparent_temperature ?? cur.temperature);
+  const desc = cur.weather_description || getWeatherDescription(cur.weather_code ?? 0, lang);
+  const humidityVal = cur.relative_humidity ?? 50;
+  const humidity = fmtNum(humidityVal);
+  const windVal = cur.wind_speed ?? 10;
+  const wind = fmtNum(windVal, { maximumFractionDigits: 1 });
+  const precipVal = cur.precipitation ?? 0.0;
+  const precip = fmtNum(precipVal, { maximumFractionDigits: 1 });
+
+  // Fetch forecast lazily if user asks about tomorrow / 5-day forecast and it isn't cached in props
+  const needsForecast = /tomorrow|tmrw|next day|netx day|forecast|forcast|week|5 day|five day|7 day|कल|उद्या|पूर्वानुमान|अंदाज|दिवस|दिन/i.test(q);
+  if ((!activeForecast || !activeForecast.daily || activeForecast.daily.length === 0) && needsForecast && cur.latitude != null && cur.longitude != null) {
     try {
-      const d = new Date(isoStr);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      activeForecast = await api.getForecast({ latitude: cur.latitude, longitude: cur.longitude, days: 7, language: lang });
     } catch {
-      return isoStr;
+      activeForecast = null;
     }
-  };
-  const sunriseStr = formatClock(cur.sunrise);
-  const sunsetStr = formatClock(cur.sunset);
+  }
+
+  const daily = activeForecast?.daily || [];
+
+  const sunriseStr = formatLocalizedTime(cur.sunrise, lang);
+  const sunsetStr = formatLocalizedTime(cur.sunset, lang);
 
   // Intent Checks
-  const isTomorrowRain = (q.includes('tomorrow') || q.includes('कल') || q.includes('उद्या')) &&
-    (q.includes('rain') || q.includes('बारिश') || q.includes('पाऊस') || q.includes('umbrella') || q.includes('छाता') || q.includes('छत्री'));
+  const hasTomorrowRef = q.includes('tomorrow') || q.includes('tmrw') || q.includes('next day') || q.includes('netx day') || q.includes('कल') || q.includes('उद्या');
+  const isTomorrowRain = hasTomorrowRef &&
+    (q.includes('rain') || q.includes('बारिश') || q.includes('पाऊस') || q.includes('umbrella') || q.includes('छाता') || q.includes('छत्री') ||
+     q.includes('forecast') || q.includes('forcast') || q.includes('weather') || q.includes('whether') || q.includes('मौसम') || q.includes('हवामान'));
 
   const isRain = q.includes('rain') || q.includes('raining') || q.includes('umbrella') || q.includes('drizzle') || q.includes('बारिश') || q.includes('पाऊस') || q.includes('बरसात') || q.includes('छाता') || q.includes('छत्री');
 
@@ -273,14 +357,18 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
   if (isTomorrowRain) {
     const tmrw = daily[1] || daily[0] || null;
     if (tmrw) {
-      const tmrwRain = tmrw.precipitation_sum || 0;
-      const tmrwPop = tmrw.precipitation_probability_max || 0;
+      const tmrwRainVal = tmrw.precipitation_sum || 0;
+      const tmrwPopVal = tmrw.precipitation_probability_max ?? tmrw.precipitation_probability ?? 0;
+      const tmrwRain = fmtNum(tmrwRainVal, { maximumFractionDigits: 1 });
+      const tmrwPop = fmtNum(Math.round(tmrwPopVal));
+      const tmrwMax = fmtTemp(tmrw.temperature_max);
+      const tmrwMin = fmtTemp(tmrw.temperature_min);
       const tmrwDesc = tmrw.weather_description || desc;
-      const willRain = tmrwPop >= 40 || tmrwRain > 0.5 || tmrwDesc.toLowerCase().includes('rain') || tmrwDesc.includes('बारिश') || tmrwDesc.includes('पाऊस');
+      const willRain = tmrwPopVal >= 40 || tmrwRainVal > 0.5 || tmrwDesc.toLowerCase().includes('rain') || tmrwDesc.includes('बारिश') || tmrwDesc.includes('पाऊस');
 
       if (lang === 'hi') {
         return {
-          reply: `${loc} में कल का पूर्वानुमान: '${tmrwDesc}', अधिकतम तापमान ${Math.round(tmrw.temperature_max)}°C और न्यूनतम ${Math.round(tmrw.temperature_min)}°C। वर्षा की संभावना ${tmrwPop}% (${tmrwRain} mm) है।\n\n` +
+          reply: `${loc} में कल का पूर्वानुमान: '${tmrwDesc}', अधिकतम तापमान ${tmrwMax}°C और न्यूनतम ${tmrwMin}°C। वर्षा की संभावना ${tmrwPop}% (${tmrwRain} mm) है।\n\n` +
                  (willRain 
                    ? 'हाँ, कल बारिश होने की संभावना है! बाहर निकलते समय छाता अवश्य साथ रखें।'
                    : 'कल बारिश की संभावना काफी कम है। मौसम साफ रहने की उम्मीद है, छाते की आवश्यकता नहीं होगी।'),
@@ -288,7 +376,7 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
         };
       } else if (lang === 'mr') {
         return {
-          reply: `${loc} मध्ये उद्याचा हवामान अंदाज: '${tmrwDesc}', कमाल तापमान ${Math.round(tmrw.temperature_max)}°C आणि किमान ${Math.round(tmrw.temperature_min)}°C राहील. पावसाची शक्यता ${tmrwPop}% (${tmrwRain} mm) आहे.\n\n` +
+          reply: `${loc} मध्ये उद्याचा हवामान अंदाज: '${tmrwDesc}', कमाल तापमान ${tmrwMax}°C आणि किमान ${tmrwMin}°C राहील. पावसाची शक्यता ${tmrwPop}% (${tmrwRain} mm) आहे.\n\n` +
                  (willRain 
                    ? 'होय, उद्या पाऊस पडण्याची दाट शक्यता आहे! बाहेर पडताना छत्री नक्की सोबत ठेवा.'
                    : 'उद्या पाऊस पडण्याची शक्यता खूप कमी आहे. हवामान प्रामुख्याने कोरडे राहील, छत्रीची गरज नाही.'),
@@ -296,7 +384,7 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
         };
       } else {
         return {
-          reply: `Tomorrow's forecast for ${loc}: ${tmrwDesc} with a high of ${Math.round(tmrw.temperature_max)}°C and a low of ${Math.round(tmrw.temperature_min)}°C. Rain probability is ${tmrwPop}% (${tmrwRain} mm).\n\n` +
+          reply: `Tomorrow's forecast for ${loc}: ${tmrwDesc} with a high of ${tmrwMax}°C and a low of ${tmrwMin}°C. Rain probability is ${tmrwPop}% (${tmrwRain} mm).\n\n` +
                  (willRain 
                    ? 'Yes, rain is expected tomorrow! Be sure to carry an umbrella.'
                    : 'Rain is unlikely tomorrow. You can head out comfortably without an umbrella.'),
@@ -311,19 +399,19 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
     if (lang === 'hi') {
       return {
         reply: `${loc} में वर्तमान तापमान ${temp}°C है (शरीर को ${feels}°C जैसा महसूस हो रहा है) और स्थिति '${desc}' है। आर्द्रता ${humidity}% तथा हवा की गति ${wind} km/h है।\n\n` +
-               (temp >= 32 ? 'बाहर काफी गर्मी है, धूप से बचें और भरपूर पानी पिएं।' : temp <= 16 ? 'मौसम में ठंडक है, हल्के गर्म कपड़े साथ रखें।' : 'मौसम बहुत सुहावना और आरामदायक है।'),
+               (tempVal >= 32 ? 'बाहर काफी गर्मी है, धूप से बचें और भरपूर पानी पिएं।' : tempVal <= 16 ? 'मौसम में ठंडक है, हल्के गर्म कपड़े साथ रखें।' : 'मौसम बहुत सुहावना और आरामदायक है।'),
         suggestions: ["क्या कल बारिश होगी?", "आज क्या पहनना चाहिए?", "कपड़े सुखा सकते हैं क्या?"]
       };
     } else if (lang === 'mr') {
       return {
         reply: `${loc} मध्ये सध्याचे तापमान ${temp}°C आहे (जाणवणारे तापमान ${feels}°C) आणि सद्यस्थिती '${desc}' आहे. हवेतील दमटपणा ${humidity}% आणि वाऱ्याचा वेग ${wind} km/h आहे.\n\n` +
-               (temp >= 32 ? 'बाहेर उष्णता जास्त आहे, भरपूर पाणी प्या आणि उन्हापासून काळजी घ्या.' : temp <= 16 ? 'हवेत गारवा आहे, उबदार कपडे जवळ ठेवा.' : 'हवामान आल्हाददायक आणि सुखद आहे.'),
+               (tempVal >= 32 ? 'बाहेर उष्णता जास्त आहे, भरपूर पाणी प्या आणि उन्हापासून काळजी घ्या.' : tempVal <= 16 ? 'हवेत गारवा आहे, उबदार कपडे जवळ ठेवा.' : 'हवामान आल्हाददायक आणि सुखद आहे.'),
         suggestions: ["उद्या पाऊस पडेल का?", "आज कोणते कपडे घालावे?", "बाहेर कपडे वाळवता येतील का?"]
       };
     } else {
       return {
         reply: `The current temperature in ${loc} is ${temp}°C (feels like ${feels}°C) with ${desc}. Relative humidity is ${humidity}% and wind speed is ${wind} km/h.\n\n` +
-               (temp >= 32 ? 'It is quite hot outside, stay hydrated and protect from direct sun.' : temp <= 16 ? 'It is brisk and chilly, keep a warm layer handy.' : 'Thermal conditions are pleasant and comfortable.'),
+               (tempVal >= 32 ? 'It is quite hot outside, stay hydrated and protect from direct sun.' : tempVal <= 16 ? 'It is brisk and chilly, keep a warm layer handy.' : 'Thermal conditions are pleasant and comfortable.'),
         suggestions: ["Will it rain tomorrow?", "What should I wear today?", "Can I dry clothes outside?"]
       };
     }
@@ -334,40 +422,40 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
     if (lang === 'hi') {
       return {
         reply: `${loc} के लिए पहनावा सलाह (तापमान ${temp}°C, स्थिति '${desc}'):\n` +
-               (temp >= 32 
+               (tempVal >= 32 
                  ? '• हल्के और ढीले सूती कपड़े पहनें, धूप का चश्मा और टोपी लगाएं।\n' 
-                 : temp >= 22 
+                 : tempVal >= 22 
                  ? '• सामान्य आरामदायक कपड़े (टी-शर्ट, शर्ट और पैंट) सबसे उपयुक्त हैं।\n' 
-                 : temp >= 16 
+                 : tempVal >= 16 
                  ? '• हल्की जैकेट, स्वेटर या पूरी बाजू के कपड़े पहनें।\n' 
                  : '• गर्म जैकेट या स्वेटर अवश्य पहनें ताकि ठंड से बचाव रहे।\n') +
-               (precip > 0.2 ? '• बारिश के कारण छाता या वाटरप्रूफ जूते साथ रखना जरूरी है।' : '• वर्तमान में बारिश की संभावना नहीं है, छाते की आवश्यकता नहीं।'),
+               (precipVal > 0.2 ? '• बारिश के कारण छाता या वाटरप्रूफ जूते साथ रखना जरूरी है।' : '• वर्तमान में बारिश की संभावना नहीं है, छाते की आवश्यकता नहीं।'),
         suggestions: ["वर्तमान तापमान कितना है?", "क्या आज कपड़े बाहर सुखा सकते हैं?"]
       };
     } else if (lang === 'mr') {
       return {
         reply: `${loc} साठी पोशाख सल्ला (तापमान ${temp}°C, स्थिती '${desc}'):\n` +
-               (temp >= 32 
+               (tempVal >= 32 
                  ? '• हलके सुती कपडे वापरा, उन्हाचा चष्मा आणि टोपी घाला.\n' 
-                 : temp >= 22 
+                 : tempVal >= 22 
                  ? '• नेहमीचे आरामदायक सुती टी-शर्ट किंवा शर्ट योग्य आहेत.\n' 
-                 : temp >= 16 
+                 : tempVal >= 16 
                  ? '• हलके जॅकेट किंवा स्वेटर वापरणे सोयीचे ठरेल.\n' 
                  : '• उबदार जॅकेट किंवा स्वेटर घाला जेणेकरून गारव्यापासून संरक्षण होईल.\n') +
-               (precip > 0.2 ? '• पाऊस असल्याने रेनकोट किंवा छत्री सोबत नक्की ठेवा.' : '• सध्या पावसाची शक्यता नाही, छत्रीची गरज नाही.'),
+               (precipVal > 0.2 ? '• पाऊस असल्याने रेनकोट किंवा छत्री सोबत नक्की ठेवा.' : '• सध्या पावसाची शक्यता नाही, छत्रीची गरज नाही.'),
         suggestions: ["सध्याचे तापमान किती आहे?", "बाहेर कपडे वाळवता येतील का?"]
       };
     } else {
       return {
         reply: `Clothing Recommendation for ${loc} (${temp}°C, ${desc}):\n` +
-               (temp >= 32 
+               (tempVal >= 32 
                  ? '• Wear light, loose-fitting cotton clothing, sunglasses, and a sunhat.\n' 
-                 : temp >= 22 
+                 : tempVal >= 22 
                  ? '• Standard comfortable everyday attire (cotton shirt/t-shirt and trousers) is ideal.\n' 
-                 : temp >= 16 
+                 : tempVal >= 16 
                  ? '• A light jacket, pullover, or long sleeves will keep you comfortable.\n' 
                  : '• Wear a warm jacket, sweater, or thermal layer against the chill.\n') +
-               (precip > 0.2 ? '• Rain active/likely: Keep a raincoat or umbrella and water-resistant shoes.' : '• No umbrella or rain gear required right now.'),
+               (precipVal > 0.2 ? '• Rain active/likely: Keep a raincoat or umbrella and water-resistant shoes.' : '• No umbrella or rain gear required right now.'),
         suggestions: ["What is the temperature right now?", "Can I dry clothes outside?"]
       };
     }
@@ -375,7 +463,7 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
 
   // 4. Drying Clothes / Car Wash
   if (isDryingOrCar) {
-    const isGood = precip === 0 && humidity < 75;
+    const isGood = precipVal === 0 && humidityVal < 75;
     if (lang === 'hi') {
       return {
         reply: `${isGood ? 'हाँ! आज कपड़े बाहर सुखाने या गाड़ी धोने के लिए मौसम बहुत अच्छा है।' : 'आज कपड़े बाहर सुखाना या गाड़ी धोना उचित नहीं है।'}\n\n` +
@@ -412,9 +500,9 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
       return {
         reply: `${loc} में हवा की स्थिति:\n` +
                `• गति: ${wind} km/h | स्थिति: '${desc}'\n\n` +
-               (wind > 35 
+               (windVal > 35 
                  ? 'आंधी या तेज हवा के झोंके! पेड़ों या कमजोर संरचनाओं से दूरी बनाए रखें।' 
-                 : wind > 20 
+                 : windVal > 20 
                  ? 'मध्यम और ताजी हवा चल रही है, मौसम सुहावना बना हुआ है।' 
                  : 'हवा शांत और स्थिर है, साइकिल चलाने या टहलने के लिए अनुकूल।'),
         suggestions: ["वर्तमान तापमान कितना है?", "हवा में नमी कितनी है?"]
@@ -423,9 +511,9 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
       return {
         reply: `${loc} मधील वाऱ्याची स्थिती:\n` +
                `• वेग: ${wind} km/h | स्थिती: '${desc}'\n\n` +
-               (wind > 35 
+               (windVal > 35 
                  ? 'जोरदार वादळी वारा सुरू आहे! बाहेर सावधगिरी बाळगा.' 
-                 : wind > 20 
+                 : windVal > 20 
                  ? 'छान मध्यम झुळूक वाहत आहे, हवामान आल्हाददायक आहे.' 
                  : 'वारा अतिशय शांत असून सायकल चालवण्यासाठी किंवा फिरण्यासाठी उत्तम आहे.'),
         suggestions: ["सध्याचे तापमान किती आहे?", "दमटपणा किती आहे?"]
@@ -434,9 +522,9 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
       return {
         reply: `Wind conditions in ${loc}:\n` +
                `• Wind Speed: ${wind} km/h | Condition: ${desc}\n\n` +
-               (wind > 35 
+               (windVal > 35 
                  ? 'Strong gusts detected! Exercise caution if cycling or outdoors.' 
-                 : wind > 20 
+                 : windVal > 20 
                  ? 'Moderate and refreshing breeze present.' 
                  : 'Calm to gentle air movement, peaceful outdoor environment.'),
         suggestions: ["What is the temperature right now?", "What is the humidity?"]
@@ -449,9 +537,9 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
     if (lang === 'hi') {
       return {
         reply: `${loc} में वर्तमान आर्द्रता (नमी) ${humidity}% है।\n\n` +
-               (humidity > 75 
+               (humidityVal > 75 
                  ? 'हवा में काफी नमी है, जिससे चिपचिपाहट और पसीना महसूस हो सकता है।' 
-                 : humidity < 35 
+                 : humidityVal < 35 
                  ? 'हवा काफी शुष्क है, त्वचा और गले को नमी देने के लिए पर्याप्त पानी पिएं।' 
                  : 'आर्द्रता का स्तर सामान्य और काफी आरामदायक है।'),
         suggestions: ["वर्तमान तापमान कितना है?", "क्या आज कपड़े बाहर सुखा सकते हैं?"]
@@ -459,9 +547,9 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
     } else if (lang === 'mr') {
       return {
         reply: `${loc} मध्ये हवेतील आर्द्रता (दमटपणा) ${humidity}% आहे.\n\n` +
-               (humidity > 75 
+               (humidityVal > 75 
                  ? 'हवामान दमट असल्याने घामाचा त्रास जाणवू शकतो.' 
-                 : humidity < 35 
+                 : humidityVal < 35 
                  ? 'हवा कोरडी आहे, भरपूर पाणी पिऊन शरीरातील पाण्याची पातळी टिकवून ठेवा.' 
                  : 'दमटपणाचे प्रमाण संतुलित आणि आरामदायक आहे.'),
         suggestions: ["सध्याचे तापमान किती आहे?", "बाहेर कपडे वाळवता येतील का?"]
@@ -469,9 +557,9 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
     } else {
       return {
         reply: `Humidity in ${loc} is currently ${humidity}%.\n\n` +
-               (humidity > 75 
+               (humidityVal > 75 
                  ? 'The air is humid and muggy; expect noticeable sweating outdoors.' 
-                 : humidity < 35 
+                 : humidityVal < 35 
                  ? 'The air is dry, keep skin moisturized and drink plenty of water.' 
                  : 'Relative humidity is well-balanced and comfortable.'),
         suggestions: ["What is the temperature right now?", "Can I dry clothes outside?"]
@@ -512,19 +600,19 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
   if (isFiveDays) {
     if (daily && daily.length > 0) {
       if (lang === 'hi') {
-        const lines = daily.slice(0, 5).map(d => `• ${d.date}: ${d.weather_description || 'साफ़'}, ${Math.round(d.temperature_min)}°C – ${Math.round(d.temperature_max)}°C (वर्षा: ${d.precipitation_probability_max || 0}%)`).join('\n');
+        const lines = daily.slice(0, 5).map(d => `• ${formatLocalizedDate(d.date, lang)}: ${d.weather_description || 'साफ़'}, ${fmtTemp(d.temperature_min)}°C – ${fmtTemp(d.temperature_max)}°C (वर्षा: ${fmtNum(Math.round(d.precipitation_probability_max ?? d.precipitation_probability ?? 0))}%)`).join('\n');
         return {
           reply: `${loc} के लिए आगामी 5 दिनों का मौसम पूर्वानुमान:\n\n${lines}`,
           suggestions: ["क्या कल बारिश होगी?", "आज क्या पहनना चाहिए?"]
         };
       } else if (lang === 'mr') {
-        const lines = daily.slice(0, 5).map(d => `• ${d.date}: ${d.weather_description || 'निरभ्र'}, ${Math.round(d.temperature_min)}°C – ${Math.round(d.temperature_max)}°C (पाऊस: ${d.precipitation_probability_max || 0}%)`).join('\n');
+        const lines = daily.slice(0, 5).map(d => `• ${formatLocalizedDate(d.date, lang)}: ${d.weather_description || 'निरभ्र'}, ${fmtTemp(d.temperature_min)}°C – ${fmtTemp(d.temperature_max)}°C (पाऊस: ${fmtNum(Math.round(d.precipitation_probability_max ?? d.precipitation_probability ?? 0))}%)`).join('\n');
         return {
           reply: `${loc} साठी पुढील ५ दिवसांचा हवामान अंदाज:\n\n${lines}`,
           suggestions: ["उद्या पाऊस पडेल का?", "आज कोणते कपडे घालावे?"]
         };
       } else {
-        const lines = daily.slice(0, 5).map(d => `• ${d.date}: ${d.weather_description || 'Clear'}, ${Math.round(d.temperature_min)}°C – ${Math.round(d.temperature_max)}°C (Rain: ${d.precipitation_probability_max || 0}%)`).join('\n');
+        const lines = daily.slice(0, 5).map(d => `• ${formatLocalizedDate(d.date, lang)}: ${d.weather_description || 'Clear'}, ${fmtTemp(d.temperature_min)}°C – ${fmtTemp(d.temperature_max)}°C (Rain: ${fmtNum(Math.round(d.precipitation_probability_max ?? d.precipitation_probability ?? 0))}%)`).join('\n');
         return {
           reply: `5-Day Weather Forecast for ${loc}:\n\n${lines}`,
           suggestions: ["Will it rain tomorrow?", "What should I wear today?"]
@@ -535,13 +623,13 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
 
   // 9. Agri / Crop Advisory
   if (isAgri) {
-    const spraySafe = wind < 15 && precip === 0;
+    const spraySafe = windVal < 15 && precipVal === 0;
     if (lang === 'hi') {
       return {
         reply: `${loc} के किसानों के लिए मौसम-कृषि सलाह:\n` +
                `• तापमान: ${temp}°C | आर्द्रता: ${humidity}% | हवा: ${wind} km/h\n` +
                `• कीटनाशक/खाद छिड़काव: ${spraySafe ? 'अनुकूल समय (हवा 15 km/h से कम है और वर्षा नहीं है)।' : 'छिड़काव टालें (हवा तेज या बारिश की संभावना)।'}\n` +
-               `• सिंचाई सलाह: ${precip > 2.0 ? 'वर्षा के कारण सिंचाई रोकें।' : 'सामयिक सिंचाई जारी रख सकते हैं।'}`,
+               `• सिंचाई सलाह: ${precipVal > 2.0 ? 'वर्षा के कारण सिंचाई रोकें।' : 'सामयिक सिंचाई जारी रख सकते हैं।'}`,
         suggestions: ["अगले 5 दिनों का मौसम", "हवा की गति कितनी है?"]
       };
     } else if (lang === 'mr') {
@@ -549,7 +637,7 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
         reply: `${loc} मधील शेतकरी बांधवांसाठी कृषी-हवामान सल्ला:\n` +
                `• तापमान: ${temp}°C | दमटपणा: ${humidity}% | वारा: ${wind} km/h\n` +
                `• कीटकनाशक फवारणी: ${spraySafe ? 'योग्य वेळ (वाऱ्याचा वेग १५ किमी/तासापेक्षा कमी व पाऊस नाही).' : 'फवारणी पुढे ढकलावी (वारा जास्त किंवा पाऊस).'}\n` +
-               `• पाणी व्यवस्थापन: ${precip > 2.0 ? 'पावसामुळे सिंचन थांबवावे.' : 'नियमितपणे पाणी देण्यास हरकत नाही.'}`,
+               `• पाणी व्यवस्थापन: ${precipVal > 2.0 ? 'पावसामुळे सिंचन थांबवावे.' : 'नियमितपणे पाणी देण्यास हरकत नाही.'}`,
         suggestions: ["पुढील ५ दिवसांचा अंदाज", "वाऱ्याचा वेग किती आहे?"]
       };
     } else {
@@ -557,7 +645,7 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
         reply: `Agri-Weather Advisory for ${loc}:\n` +
                `• Temp: ${temp}°C | Humidity: ${humidity}% | Wind: ${wind} km/h\n` +
                `• Chemical Spraying Window: ${spraySafe ? 'Favorable (winds under 15 km/h, zero rain).' : 'Postpone spraying (wind gusts or rain risk).'}\n` +
-               `• Irrigation: ${precip > 2.0 ? 'Hold irrigation due to rainfall.' : 'Routine scheduled irrigation recommended.'}`,
+               `• Irrigation: ${precipVal > 2.0 ? 'Hold irrigation due to rainfall.' : 'Routine scheduled irrigation recommended.'}`,
         suggestions: ["Show 5-day forecast", "Wind speed details"]
       };
     }
@@ -565,7 +653,7 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
 
   // 10. Current Rain Status
   if (isRain) {
-    const isRainingNow = precip > 0 || desc.toLowerCase().includes('rain') || desc.includes('बारिश') || desc.includes('पाऊस');
+    const isRainingNow = precipVal > 0 || desc.toLowerCase().includes('rain') || desc.includes('बारिश') || desc.includes('पाऊस');
     if (lang === 'hi') {
       return {
         reply: `${loc} में वर्षा की स्थिति:\n` +
@@ -598,7 +686,7 @@ async function generateGroundedAIResponse({ message, language = 'en', weather, f
 
   // 11. Outdoor & Travel
   if (isOutdoor) {
-    const isBad = precip > 1.5 || temp > 38 || temp < 10 || wind > 40;
+    const isBad = precipVal > 1.5 || tempVal > 38 || tempVal < 10 || windVal > 40;
     if (lang === 'hi') {
       return {
         reply: `${loc} में बाहर जाने व यात्रा की स्थिति:\n` +
@@ -672,7 +760,8 @@ export const api = {
       if (latitude !== undefined && latitude !== null && longitude !== undefined && longitude !== null) {
         params.append('latitude', latitude);
         params.append('longitude', longitude);
-      } else if (city) {
+      }
+      if (city) {
         params.append('city', city);
       }
       return await request(`weather/current?${params.toString()}`);
@@ -703,10 +792,7 @@ export const api = {
     }
 
     if (lat === undefined || lon === undefined || lat === null || lon === null) {
-      // Default to Pune if unresolved
-      lat = 18.5204;
-      lon = 73.8567;
-      locationName = locationName || 'Pune';
+      throw new Error(city ? `Weather data unavailable for ${city}` : 'Location coordinates are required');
     }
 
     const weatherRes = await fetch(
@@ -872,9 +958,11 @@ export const api = {
     return await generateGroundedAIResponse({
       message,
       language,
+      latitude: latitude ?? null,
+      longitude: longitude ?? null,
+      location_name: location_name || weather?.location_name || null,
       weather,
       forecast,
-      location_name: location_name || weather?.location_name,
     });
   },
 
