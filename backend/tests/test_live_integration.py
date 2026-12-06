@@ -37,3 +37,29 @@ async def test_live_open_meteo_geocoding(client):
     first_result = data["data"]["results"][0]
     assert "mumbai" in first_result["name"].lower()
     assert first_result["country"] in ["India", "IN"]
+
+
+@pytest.mark.asyncio
+async def test_live_groq_chat_with_incomplete_and_typo_question(client):
+    """Live integration test verifying Groq AI answers misspelled/incomplete queries with live Pune weather."""
+    from backend.app.config import settings
+
+    if not settings.GROQ_API_KEY.strip():
+        pytest.skip("GROQ_API_KEY not configured")
+
+    response = await client.post(
+        "/api/v1/chat",
+        json={
+            "message": "netx day whether forcasting?",
+            "language": "en",
+            "latitude": 18.5204,
+            "longitude": 73.8567,
+            "location_name": "Pune",
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["success"] is True
+    assert "Groq" in body["data"]["model"]
+    assert "pune" in body["data"]["reply"].lower()
+    assert len(body["data"]["reply"]) > 20

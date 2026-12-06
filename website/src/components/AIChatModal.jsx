@@ -226,6 +226,10 @@ export default function AIChatModal({
         latitude: currentCtx.latitude,
         longitude: currentCtx.longitude,
         location_name: currentCtx.name || null,
+        history: messages
+          .filter((m) => m && m.content)
+          .slice(-8)
+          .map((m) => ({ role: m.role, content: String(m.content).slice(0, 1500) })),
         weather: currentCtx.weather,
         forecast: currentCtx.forecast,
       });

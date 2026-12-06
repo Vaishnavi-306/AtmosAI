@@ -1005,7 +1005,7 @@ export const api = {
   },
 
   // Conversational Weather Assistant with grounded real-time reasoning engine
-  async sendChatMessage({ message, language = 'en', latitude, longitude, location_name, weather, forecast }) {
+  async sendChatMessage({ message, language = 'en', latitude, longitude, location_name, history = [], weather, forecast }) {
     // 1. Try Backend if reachable
     try {
       const payload = {
@@ -1014,6 +1014,7 @@ export const api = {
         latitude: latitude ?? null,
         longitude: longitude ?? null,
         location_name: location_name ?? null,
+        history: Array.isArray(history) ? history : [],
       };
       const res = await request('chat', {
         method: 'POST',

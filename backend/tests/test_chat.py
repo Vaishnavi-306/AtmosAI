@@ -286,6 +286,7 @@ async def test_gemini_assistant_search_grounding_and_project_rag(client, monkeyp
         return resp
 
     mock_http.post.side_effect = fake_post
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "")
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "test_gemini_key_12345")
     monkeypatch.setattr(chat_service.gemini_assistant, "_external_client", mock_http)
 
@@ -334,3 +335,73 @@ async def test_sunrise_sunset_and_digits_localization_in_ai(client, monkeypatch)
     mr_reply = mr_res.json()["data"]["reply"]
     assert "म.पू." in mr_reply and "म.उ." in mr_reply
     assert "०६" in mr_reply
+
+
+async def test_groq_assistant_handles_incomplete_typos_and_full_context(client, monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+    import httpx
+    from backend.app.config import settings
+    from backend.app.services.chat_service import chat_service
+
+    mock = MockWeatherProviderForChat()
+    monkeypatch.setattr(weather_service, "provider", mock)
+    monkeypatch.setattr(location_service, "provider", mock)
+
+    mock_http = AsyncMock(spec=httpx.AsyncClient)
+    captured = {}
+
+    async def fake_post(url, json=None, headers=None, timeout=None):
+        captured["url"] = url
+        captured["json"] = json
+        captured["headers"] = headers
+        resp = MagicMock(spec=httpx.Response)
+        resp.status_code = 200
+        resp.json.return_value = {
+            "model": "openai/gpt-oss-120b",
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": "Tomorrow in Pune, expect Rain showers with temperatures from 23°C to 29°C and 80% rain probability.",
+                    }
+                }
+            ],
+        }
+        return resp
+
+    mock_http.post.side_effect = fake_post
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_test_mock_key_999")
+    monkeypatch.setattr(settings, "GROQ_MODEL_NAME", "openai/gpt-oss-120b")
+    monkeypatch.setattr(chat_service.groq_assistant, "_external_client", mock_http)
+
+    resp = await client.post(
+        "/api/v1/chat",
+        json={
+            "message": "netx day whether forcasting?",
+            "language": "en",
+            "latitude": 18.52,
+            "longitude": 73.85,
+            "location_name": "Pune",
+            "history": [{"role": "user", "content": "Pune weather"}],
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()["data"]
+    assert "Groq" in body["model"]
+    assert "Pune" in body["reply"]
+    assert captured["headers"]["Authorization"] == "Bearer gsk_test_mock_key_999"
+    sys_msg = captured["json"]["messages"][0]["content"]
+    assert "WEATHER_CONTEXT" in sys_msg
+    assert "2026-10-29" in sys_msg
+    assert "ATMOSAI_KNOWLEDGE" in sys_msg
+    assert captured["json"]["messages"][1]["content"] == "Pune weather"
+
+    # Error path must fall back without leaking API key
+    mock_http.post.side_effect = RuntimeError("failed gsk_test_mock_key_999")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    fb = await client.post(
+        "/api/v1/chat",
+        json={"message": "temp?", "language": "en", "location_name": "Pune"},
+    )
+    assert fb.status_code == 200
+    assert "gsk_test_mock_key_999" not in fb.json()["data"]["reply"]

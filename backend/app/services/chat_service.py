@@ -9,9 +9,11 @@ import re
 from typing import Any, Dict, List, Optional
 from backend.app.ai.base import AIAssistantService
 from backend.app.ai.gemini_assistant import GeminiAssistant
+from backend.app.ai.groq_assistant import GroqAssistant
 from backend.app.ai.mock_assistant import SafeAIAssistant
 from backend.app.config import settings
 from backend.app.schemas.chat import ChatRequest, ChatResponse
+from backend.app.services.alert_service import alert_service
 from backend.app.services.weather_service import weather_service
 from backend.app.services.location_service import location_service
 from backend.app.utils.localization import localize_city_name
@@ -23,12 +25,16 @@ class ChatService:
         self._explicit_assistant = ai_assistant
         self.safe_assistant = ai_assistant or SafeAIAssistant()
         self.gemini_assistant = GeminiAssistant(fallback=self.safe_assistant)
+        self.groq_assistant = GroqAssistant(fallback=self.gemini_assistant)
 
     @property
     def assistant(self) -> AIAssistantService:
         if self._explicit_assistant is not None:
             return self._explicit_assistant
-        if settings.GEMINI_API_KEY.strip() and settings.AI_PROVIDER.lower() in ("gemini", "auto", "mock"):
+        provider = (settings.AI_PROVIDER or "mock").lower()
+        if settings.GROQ_API_KEY.strip() and provider in ("groq", "auto", "mock"):
+            return self.groq_assistant
+        if settings.GEMINI_API_KEY.strip() and provider != "mock_only":
             return self.gemini_assistant
         return self.safe_assistant
 
@@ -149,35 +155,62 @@ class ChatService:
 
         if resolved_lat is not None and resolved_lon is not None:
             try:
-                current = await weather_service.get_current_weather(
-                    resolved_lat, resolved_lon, language=request.language
+                raw_name = resolved_name
+                localized_preview = localize_city_name(raw_name, request.language) if raw_name else None
+                current_res, forecast_res, alerts_res = await asyncio.gather(
+                    weather_service.get_current_weather(resolved_lat, resolved_lon, language=request.language),
+                    weather_service.get_forecast(resolved_lat, resolved_lon, days=7, language=request.language),
+                    alert_service.get_alerts(
+                        resolved_lat,
+                        resolved_lon,
+                        location=localized_preview or raw_name,
+                        language=request.language,
+                    ),
+                    return_exceptions=True,
                 )
 
-                # Fetch forecast if query asks for tomorrow / next day / multi-day outlook
+                if isinstance(current_res, Exception):
+                    raise current_res
+                current = current_res
+
                 forecast_data = None
-                query_lower = request.message.lower()
-                if any(
-                    k in query_lower
-                    for k in [
-                        "tomorrow", "tmrw", "next day", "forecast", "forcast",
-                        "कल", "उद्या", "5 day", "five day", "week", "पुढील", "अगले",
+                hourly_data = None
+                if not isinstance(forecast_res, Exception) and forecast_res is not None:
+                    forecast_data = [
+                        {
+                            "date": d.date,
+                            "temp_max": d.temperature_max,
+                            "temp_min": d.temperature_min,
+                            "desc": d.weather_description,
+                            "rain": d.precipitation_sum,
+                            "pop": d.precipitation_probability_max,
+                            "wind_max": getattr(d, "wind_speed_max", None),
+                        }
+                        for d in (forecast_res.daily or [])
                     ]
-                ):
-                    try:
-                        forecast = await weather_service.get_forecast(resolved_lat, resolved_lon, days=5, language=request.language)
-                        forecast_data = [
-                            {
-                                "date": d.date,
-                                "temp_max": d.temperature_max,
-                                "temp_min": d.temperature_min,
-                                "desc": d.weather_description,
-                                "rain": d.precipitation_sum,
-                                "pop": d.precipitation_probability_max,
-                            }
-                            for d in forecast.daily
-                        ]
-                    except Exception as fe:
-                        logger.warning(f"Could not fetch forecast for chat: {str(fe)}")
+                    hourly_data = [
+                        {
+                            "time": h.time,
+                            "temp": h.temperature,
+                            "desc": h.weather_description,
+                            "pop": h.precipitation_probability,
+                            "wind": h.wind_speed,
+                        }
+                        for h in (forecast_res.hourly or [])[:24]
+                    ]
+
+                alerts_data = None
+                if not isinstance(alerts_res, Exception) and alerts_res is not None and getattr(alerts_res, "alerts", None):
+                    alerts_data = [
+                        {
+                            "severity": a.severity,
+                            "title": a.title,
+                            "description": a.description,
+                            "instruction": a.instruction,
+                            "source": a.source,
+                        }
+                        for a in alerts_res.alerts
+                    ]
 
                 raw_name = resolved_name or current.location_name
                 localized_name = localize_city_name(raw_name, request.language) if raw_name else None
@@ -186,17 +219,22 @@ class ChatService:
                     "latitude": current.latitude,
                     "longitude": current.longitude,
                     "location_name": localized_name,
+                    "observation_time": current.observation_time,
                     "temperature": current.temperature,
                     "apparent_temperature": current.apparent_temperature,
                     "weather_description": current.weather_description,
                     "precipitation": current.precipitation or 0.0,
                     "relative_humidity": current.relative_humidity or 50.0,
                     "wind_speed": current.wind_speed or 0.0,
+                    "wind_direction": current.wind_direction,
                     "surface_pressure": current.surface_pressure,
                     "uv_index": current.uv_index,
                     "sunrise": current.sunrise,
                     "sunset": current.sunset,
+                    "provider": current.provider,
                     "forecast": forecast_data,
+                    "hourly_forecast": hourly_data,
+                    "alerts": alerts_data,
                     "comparison": comparison_context,
                 }
             except Exception as e:

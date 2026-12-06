@@ -52,6 +52,8 @@ class Settings(BaseSettings):
 
     # AI Model Settings (Safe fallback if key is absent)
     AI_PROVIDER: str = "mock"
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL_NAME: str = "openai/gpt-oss-120b"
     GEMINI_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     AI_MODEL_NAME: str = "gemini-1.5-flash"
