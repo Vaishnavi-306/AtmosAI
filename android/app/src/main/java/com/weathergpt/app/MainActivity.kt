@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.weathergpt.app.ui.i18n.LocalizedStrings
 import com.weathergpt.app.ui.screens.ChatScreen
 import com.weathergpt.app.ui.screens.CompareScreen
 import com.weathergpt.app.ui.screens.HomeScreen
@@ -121,6 +122,8 @@ fun MainAppScaffold(
     val navController = rememberNavController()
     val screens = listOf(Screen.Home, Screen.Chat, Screen.Compare)
     var selectedRoute by remember { mutableStateOf(Screen.Home.route) }
+    val language by viewModel.language.collectAsState()
+    val strings = LocalizedStrings.forLanguage(language)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -131,9 +134,14 @@ fun MainAppScaffold(
             ) {
                 screens.forEach { screen ->
                     val isSelected = selectedRoute == screen.route
+                    val tabLabel = when (screen) {
+                        Screen.Home -> strings.navHome
+                        Screen.Chat -> strings.navChat
+                        Screen.Compare -> strings.navCompare
+                    }
                     NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = stringResource(screen.titleRes)) },
-                        label = { Text(stringResource(screen.titleRes)) },
+                        icon = { Icon(screen.icon, contentDescription = tabLabel) },
+                        label = { Text(tabLabel) },
                         selected = isSelected,
                         onClick = {
                             selectedRoute = screen.route

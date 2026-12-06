@@ -3,7 +3,7 @@ import {
   X, Send, Mic, MicOff, Volume2, Sparkles, Bot, User, Loader2 
 } from 'lucide-react';
 import { api } from '../api/client';
-import { translations } from '../i18n/translations';
+import { translations, localizeCityName } from '../i18n/translations';
 
 export default function AIChatModal({ isOpen, onClose, weather, forecast, language, theme = 'dark' }) {
   const t = translations[language] || translations.en;
@@ -206,13 +206,13 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
                 {t.aiAssistant}
               </h2>
               <p className="text-xs text-sky-500">
-                {weather?.location_name ? `Grounded in ${weather.location_name}` : 'Ready for queries'}
+                {weather?.location_name ? `${t.groundedInPrefix} ${localizeCityName(weather.location_name, language)}` : t.readyForQueries}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close AI assistant"
+            aria-label={t.closeLabel}
             className={`p-2 rounded-xl transition-colors ${
               isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-sky-50'
             }`}
@@ -256,12 +256,12 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
                     isDark ? 'border-slate-700/40 text-slate-400' : 'border-sky-200 text-slate-500'
                   }`}>
                     <span className="flex items-center gap-1 text-emerald-500 font-medium">
-                      ✓ Verified Real Weather Data
+                      ✓ {t.verifiedWeatherData}
                     </span>
                     <button
                       onClick={() => speakText(msg.content)}
-                      aria-label="Read message aloud"
-                      title="Read aloud"
+                      aria-label={t.readAloud}
+                      title={t.readAloud}
                       className="p-1 hover:text-sky-500 rounded-md transition-colors"
                     >
                       <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -283,7 +283,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
                 isDark ? 'bg-slate-800/80 border-slate-700/60 text-slate-400' : 'bg-sky-50 border-sky-200 text-slate-600'
               }`}>
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
-                <span>Grounding meteorological answer...</span>
+                <span>{t.groundingAnswer}</span>
               </div>
             </div>
           )}
@@ -324,7 +324,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
             <button
               type="button"
               onClick={toggleListening}
-              aria-label="Voice input"
+              aria-label={t.voiceInput}
               aria-pressed={isListening}
               className={`p-2.5 rounded-xl border transition-all ${
                 isListening
@@ -333,7 +333,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
                     ? 'bg-slate-800 text-slate-400 hover:text-white border-slate-700'
                     : 'bg-sky-50 text-slate-600 hover:text-slate-900 border-sky-200'
               }`}
-              title="Voice Input"
+              title={t.voiceInput}
             >
               {isListening ? <MicOff className="w-5 h-5" aria-hidden="true" /> : <Mic className="w-5 h-5" aria-hidden="true" />}
             </button>

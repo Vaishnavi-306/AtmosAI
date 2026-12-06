@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 
-export default function WeatherBackground({ theme = 'dark', weatherCode = 0 }) {
+const WeatherBackground = memo(function WeatherBackground({ theme = 'dark', weatherCode = 0 }) {
   const isDark = theme === 'dark';
 
   // Determine if it's rainy
@@ -18,7 +18,7 @@ export default function WeatherBackground({ theme = 'dark', weatherCode = 0 }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 transition-colors duration-500">
+    <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0 transition-colors duration-500">
       {/* Background Base Color / Gradient */}
       <div
         className={`absolute inset-0 transition-all duration-700 ${
@@ -90,4 +90,6 @@ export default function WeatherBackground({ theme = 'dark', weatherCode = 0 }) {
       </div>
     </div>
   );
-}
+});
+
+export default WeatherBackground;

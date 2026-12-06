@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weathergpt.app.R
 import com.weathergpt.app.data.model.ChatMessage
+import com.weathergpt.app.ui.i18n.LocalizedStrings
 import com.weathergpt.app.ui.theme.*
 import com.weathergpt.app.ui.viewmodel.WeatherViewModel
 
@@ -38,6 +39,8 @@ fun ChatScreen(
     val isLoading by viewModel.isChatLoading.collectAsState()
     val currentCity by viewModel.currentCity.collectAsState()
     val language by viewModel.language.collectAsState()
+    val strings = LocalizedStrings.forLanguage(language)
+    val localizedCity = LocalizedStrings.localizeCity(currentCity, language)
 
     var inputText by remember { mutableStateOf("") }
 
@@ -94,13 +97,13 @@ fun ChatScreen(
                     }
                     Column {
                         Text(
-                            text = stringResource(R.string.ai_assistant),
+                            text = strings.aiAssistant,
                             fontWeight = FontWeight.Bold,
                             color = TextPrimary,
                             fontSize = 16.sp
                         )
                         Text(
-                            text = "Grounded with live weather in $currentCity",
+                            text = "${strings.groundedPrefix} $localizedCity",
                             color = Cyan80,
                             fontSize = 12.sp
                         )
@@ -148,7 +151,7 @@ fun ChatScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Blue80, strokeWidth = 2.dp)
-                        Text("AtmosAI is analyzing real-time data...", color = TextSecondary, fontSize = 13.sp)
+                        Text(strings.analyzingData, color = TextSecondary, fontSize = 13.sp)
                     }
                 }
             }
@@ -173,13 +176,13 @@ fun ChatScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .background(DarkSurfaceVariant)
                 ) {
-                    Icon(Icons.Default.Mic, contentDescription = "Voice Input", tint = Blue80)
+                    Icon(Icons.Default.Mic, contentDescription = strings.voiceInput, tint = Blue80)
                 }
 
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it },
-                    placeholder = { Text(stringResource(R.string.ask_placeholder), fontSize = 14.sp, color = TextSecondary) },
+                    placeholder = { Text(strings.askPlaceholder, fontSize = 14.sp, color = TextSecondary) },
                     modifier = Modifier.weight(1f),
                     maxLines = 3,
                     shape = RoundedCornerShape(16.dp),
@@ -209,7 +212,7 @@ fun ChatScreen(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "Send",
+                        contentDescription = strings.send,
                         tint = if (inputText.isNotBlank()) DarkBackground else TextSecondary
                     )
                 }

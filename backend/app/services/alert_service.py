@@ -1,7 +1,6 @@
 """Severe Weather Alert Service"""
 
 from typing import Optional
-from backend.app.config import settings
 from backend.app.database.cache import weather_cache
 from backend.app.providers.base import WeatherProvider
 from backend.app.providers.factory import get_weather_provider

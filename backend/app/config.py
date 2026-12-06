@@ -5,7 +5,7 @@ Supports both Open-Meteo and OpenWeather providers.
 Zero mandatory external API keys are required to run health checks or local tests.
 """
 
-from typing import List, Optional
+from typing import List
 from pydantic import Field, AliasChoices
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

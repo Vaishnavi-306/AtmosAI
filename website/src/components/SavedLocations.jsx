@@ -1,6 +1,6 @@
 import React from 'react';
 import { MapPin, Star } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { translations, localizeCityName } from '../i18n/translations';
 
 const DEFAULT_CITIES = [
   { name: 'Pune', lat: 18.5204, lon: 73.8567 },
@@ -38,7 +38,7 @@ export default function SavedLocations({ currentCity, onSelectCity, onOpenLocati
                   : 'bg-white hover:bg-sky-50 text-slate-700 border-sky-200 shadow-sm'
             }`}
           >
-            {c.name}
+            {localizeCityName(c.name, language)}
           </button>
         );
       })}

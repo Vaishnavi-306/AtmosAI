@@ -3,6 +3,7 @@ package com.weathergpt.app
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.weathergpt.app.data.model.*
+import com.weathergpt.app.ui.i18n.LocalizedStrings
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -129,5 +130,20 @@ class ModelsAndApiContractTest {
         assertFalse(parsed.success)
         assertNull(parsed.data)
         assertEquals("Location 'Xyz' could not be resolved.", parsed.error)
+    }
+
+    @Test
+    fun localizesValuesUnitsAndCitiesForHindiAndMarathi() {
+        assertEquals("पुणे", LocalizedStrings.localizeCity("Pune", "hi"))
+        assertEquals("पुणे", LocalizedStrings.localizeCity("Pune", "mr"))
+        assertEquals("नवी दिल्ली", LocalizedStrings.localizeCity("New Delhi", "mr"))
+
+        val hi = LocalizedStrings.forLanguage("hi")
+        assertEquals("किमी/घंटा", hi.unitKmh)
+        assertEquals("7-दिवसीय पूर्वानुमान", hi.dailyForecast)
+
+        val mr = LocalizedStrings.forLanguage("mr")
+        assertEquals("किमी/तास", mr.unitKmh)
+        assertEquals("७-दिवसांचा अंदाज", mr.dailyForecast)
     }
 }

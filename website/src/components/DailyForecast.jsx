@@ -1,6 +1,6 @@
 import React from 'react';
 import { Calendar, CloudRain, Wind } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { translations, getLocale } from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 
 export default function DailyForecast({ daily, language, theme = 'dark', isDetailed = false }) {
@@ -12,7 +12,7 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
   const formatDate = (dateStr) => {
     try {
       const d = new Date(dateStr);
-      return d.toLocaleDateString(language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-US', {
+      return d.toLocaleDateString(getLocale(language), {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
@@ -34,7 +34,7 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
           <h2 className="text-base font-bold tracking-tight">{t.sevenDayForecast}</h2>
         </div>
         <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          7 Days
+          {t.sevenDaysLabel}
         </span>
       </div>
 
@@ -71,13 +71,13 @@ export default function DailyForecast({ daily, language, theme = 'dark', isDetai
                   {Math.round(item.precipitation_probability_max)}%
                 </span>
               ) : (
-                <span className={isDark ? 'text-slate-600' : 'text-slate-400'}>0%</span>
+                <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>0%</span>
               )}
 
               {isDetailed && item.wind_speed_max !== undefined && (
                 <span className={`hidden sm:flex items-center gap-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   <Wind className="w-3 h-3 text-teal-500" />
-                  {Math.round(item.wind_speed_max)} km/h
+                  {Math.round(item.wind_speed_max)} {t.unitKmh}
                 </span>
               )}
             </div>

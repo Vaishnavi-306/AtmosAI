@@ -1,5 +1,5 @@
 from backend.app.schemas.weather import CurrentWeatherData
-from backend.app.schemas.forecast import ForecastData, DailyForecastItem, HourlyForecastItem
+from backend.app.schemas.forecast import ForecastData, DailyForecastItem
 from backend.app.schemas.location import LocationResult
 from backend.app.services.weather_service import weather_service
 from backend.app.services.location_service import location_service

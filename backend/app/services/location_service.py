@@ -1,11 +1,10 @@
 """Location Search & Geocoding Service"""
 
-from typing import List, Optional
-from backend.app.config import settings
+from typing import Optional
 from backend.app.database.cache import weather_cache
 from backend.app.providers.base import WeatherProvider
 from backend.app.providers.factory import get_weather_provider
-from backend.app.schemas.location import LocationResult, LocationSearchResponse
+from backend.app.schemas.location import LocationSearchResponse
 from backend.app.utils.logger import logger
 
 

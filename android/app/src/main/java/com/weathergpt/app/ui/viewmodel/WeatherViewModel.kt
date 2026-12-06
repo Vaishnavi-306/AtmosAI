@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weathergpt.app.data.model.*
 import com.weathergpt.app.data.repository.WeatherRepository
+import com.weathergpt.app.ui.i18n.LocalizedStrings
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +71,12 @@ class WeatherViewModel(
     fun setLanguage(lang: String) {
         if (_language.value != lang) {
             _language.value = lang
+            val currentMessages = _chatMessages.value
+            if (currentMessages.size == 1 && currentMessages[0].role == "assistant") {
+                _chatMessages.value = listOf(
+                    ChatMessage("assistant", LocalizedStrings.forLanguage(lang).welcomeMessage)
+                )
+            }
             loadWeatherData()
         }
     }

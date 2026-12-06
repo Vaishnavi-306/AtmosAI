@@ -11,6 +11,7 @@ from backend.app.schemas.weather import CurrentWeatherData
 from backend.app.services.weather_service import weather_service
 from backend.app.services.location_service import location_service
 from backend.app.utils.exceptions import InvalidParameterError, LocationNotFoundError
+from backend.app.utils.localization import localize_city_name
 
 router = APIRouter(tags=["Weather"])
 
@@ -28,11 +29,11 @@ async def get_current_weather(
     language: str = Query("en", pattern="^(en|hi|mr)$", description="Target language ('en', 'hi', 'mr')"),
 ):
     """Retrieve verified current meteorological observations.
-    
+
     Query modes:
     1. Coordinate query: `?latitude=18.5204&longitude=73.8567`
     2. City query: `?city=Pune`
-    
+
     Precedence Rule:
     When both coordinates and city are supplied, numerical coordinates take precedence.
     """
@@ -82,6 +83,8 @@ async def get_current_weather(
     data = await weather_service.get_current_weather(resolved_lat, resolved_lon, language=language)
     if location_label and (not data.location_name or data.location_name == "Unknown"):
         data.location_name = location_label
+    if data.location_name:
+        data.location_name = localize_city_name(data.location_name, language)
 
     return APIResponse(
         success=True,

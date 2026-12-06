@@ -1,18 +1,19 @@
 import React from 'react';
 import { Clock, CloudRain } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { translations, getLocale } from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 
 export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
+  const locale = getLocale(language);
 
   if (!hourly || hourly.length === 0) return null;
 
   const formatHour = (timeStr) => {
     try {
       const d = new Date(timeStr);
-      return d.toLocaleTimeString([], { hour: 'numeric', hour12: true });
+      return d.toLocaleTimeString(locale, { hour: 'numeric', hour12: true });
     } catch {
       return timeStr.split('T')[1] || timeStr;
     }
@@ -30,7 +31,7 @@ export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
           <h2 className="text-base font-bold tracking-tight">{t.hourlyForecast}</h2>
         </div>
         <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          {language === 'hi' ? 'अगले 24 घंटे' : language === 'mr' ? 'पुढील २४ तास' : 'Next 24 Hours'}
+          {t.next24Hours}
         </span>
       </div>
 
@@ -62,7 +63,7 @@ export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
                 {Math.round(item.precipitation_probability)}%
               </span>
             ) : (
-              <span className={`text-[11px] mt-1 ${isDark ? 'text-slate-600' : 'text-slate-400'}`}>0%</span>
+              <span className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>0%</span>
             )}
           </div>
         ))}

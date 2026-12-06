@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weathergpt.app.R
 import com.weathergpt.app.data.model.*
+import com.weathergpt.app.ui.i18n.AppStrings
+import com.weathergpt.app.ui.i18n.LocalizedStrings
 import com.weathergpt.app.ui.theme.*
 import com.weathergpt.app.ui.viewmodel.UiState
 import com.weathergpt.app.ui.viewmodel.WeatherViewModel
@@ -35,6 +37,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val language by viewModel.language.collectAsState()
+    val strings = LocalizedStrings.forLanguage(language)
     val weatherState by viewModel.weatherState.collectAsState()
     val forecastState by viewModel.forecastState.collectAsState()
     val alertsState by viewModel.alertsState.collectAsState()
@@ -59,7 +62,7 @@ fun HomeScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text(stringResource(R.string.search_hint), color = TextSecondary, fontSize = 14.sp) },
+                    placeholder = { Text(strings.searchHint, color = TextSecondary, fontSize = 14.sp) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -148,13 +151,13 @@ fun HomeScreen(
                                 onClick = { viewModel.loadWeatherData() },
                                 colors = ButtonDefaults.buttonColors(containerColor = Blue80)
                             ) {
-                                Text(stringResource(R.string.retry), color = DarkBackground)
+                                Text(strings.retry, color = DarkBackground)
                             }
                         }
                     }
                 }
                 is UiState.Success -> {
-                    HeroWeatherCard(weather = state.data)
+                    HeroWeatherCard(weather = state.data, language = language, strings = strings)
                 }
                 UiState.Idle -> {}
             }
@@ -164,7 +167,7 @@ fun HomeScreen(
         if (weatherState is UiState.Success) {
             val weather = (weatherState as UiState.Success<CurrentWeather>).data
             item {
-                MetricsSection(weather)
+                MetricsSection(weather, strings)
             }
         }
 
@@ -174,7 +177,7 @@ fun HomeScreen(
             if (forecast.hourly.isNotEmpty()) {
                 item {
                     Text(
-                        text = stringResource(R.string.hourly_forecast),
+                        text = strings.hourlyForecast,
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary
                     )
@@ -187,12 +190,12 @@ fun HomeScreen(
             if (forecast.daily.isNotEmpty()) {
                 item {
                     Text(
-                        text = stringResource(R.string.daily_forecast),
+                        text = strings.dailyForecast,
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary
                     )
                 }
-                items(forecast.daily) { day ->
+                items(forecast.daily, key = { it.date }) { day ->
                     DailyForecastCard(day)
                 }
             }
@@ -207,7 +210,7 @@ fun HomeScreen(
             ) {
                 Icon(Icons.Default.Psychology, contentDescription = null, tint = DarkBackground)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.ai_assistant), color = DarkBackground, fontWeight = FontWeight.Bold)
+                Text(strings.aiAssistant, color = DarkBackground, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -215,7 +218,7 @@ fun HomeScreen(
 }
 
 @Composable
-fun HeroWeatherCard(weather: CurrentWeather) {
+fun HeroWeatherCard(weather: CurrentWeather, language: String, strings: AppStrings) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -235,7 +238,8 @@ fun HeroWeatherCard(weather: CurrentWeather) {
             ) {
                 Column {
                     Text(
-                        text = weather.locationName ?: "${weather.latitude}, ${weather.longitude}",
+                        text = LocalizedStrings.localizeCity(weather.locationName, language)
+                            .ifBlank { "${weather.latitude}, ${weather.longitude}" },
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary,
                         fontWeight = FontWeight.Bold
@@ -273,7 +277,7 @@ fun HeroWeatherCard(weather: CurrentWeather) {
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "${stringResource(R.string.feels_like)} ${weather.feelsLikeC.toInt()}°C",
+                text = "${strings.feelsLike} ${weather.feelsLikeC.toInt()}°C",
                 fontSize = 14.sp,
                 color = TextSecondary
             )
@@ -282,7 +286,7 @@ fun HeroWeatherCard(weather: CurrentWeather) {
 }
 
 @Composable
-fun MetricsSection(weather: CurrentWeather) {
+fun MetricsSection(weather: CurrentWeather, strings: AppStrings) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -290,14 +294,14 @@ fun MetricsSection(weather: CurrentWeather) {
         ) {
             MetricCard(
                 icon = Icons.Default.WaterDrop,
-                title = stringResource(R.string.humidity),
+                title = strings.humidity,
                 value = "${weather.humidityPercent?.toInt() ?: "--"}%",
                 modifier = Modifier.weight(1f)
             )
             MetricCard(
                 icon = Icons.Default.Air,
-                title = stringResource(R.string.wind_speed),
-                value = "${weather.windSpeedKmh?.toInt() ?: "--"} km/h",
+                title = strings.windSpeed,
+                value = "${weather.windSpeedKmh?.toInt() ?: "--"} ${strings.unitKmh}",
                 modifier = Modifier.weight(1f)
             )
         }
@@ -307,14 +311,14 @@ fun MetricsSection(weather: CurrentWeather) {
         ) {
             MetricCard(
                 icon = Icons.Default.Umbrella,
-                title = stringResource(R.string.precipitation),
-                value = "${weather.precipitationMm ?: 0.0} mm",
+                title = strings.precipitation,
+                value = "${weather.precipitationMm ?: 0.0} ${strings.unitMm}",
                 modifier = Modifier.weight(1f)
             )
             MetricCard(
                 icon = Icons.Default.Speed,
-                title = stringResource(R.string.pressure),
-                value = "${weather.pressureHpa?.toInt() ?: "--"} hPa",
+                title = strings.pressure,
+                value = "${weather.pressureHpa?.toInt() ?: "--"} ${strings.unitHpa}",
                 modifier = Modifier.weight(1f)
             )
         }
@@ -324,13 +328,13 @@ fun MetricsSection(weather: CurrentWeather) {
         ) {
             MetricCard(
                 icon = Icons.Default.WbSunny,
-                title = stringResource(R.string.uv_index),
+                title = strings.uvIndex,
                 value = weather.uvIndex?.toString() ?: "--",
                 modifier = Modifier.weight(1f)
             )
             MetricCard(
                 icon = Icons.Default.Schedule,
-                title = stringResource(R.string.sunrise),
+                title = strings.sunrise,
                 value = weather.sunrise ?: "--:--",
                 modifier = Modifier.weight(1f)
             )

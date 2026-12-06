@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Scale, ArrowRight, Loader2, Thermometer, Droplets, Wind, CloudRain } from 'lucide-react';
 import { api } from '../api/client';
-import { translations } from '../i18n/translations';
+import { translations, localizeCityName } from '../i18n/translations';
 
 export default function CityComparison({ isOpen, onClose, language, theme = 'dark' }) {
   const t = translations[language] || translations.en;
@@ -37,7 +37,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
       setWeatherA(resA);
       setWeatherB(resB);
     } catch (err) {
-      setError(err.message || 'Failed to compare cities.');
+      setError(err.message || t.compareError);
     } finally {
       setIsLoading(false);
     }
@@ -70,7 +70,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
           </div>
           <button
             onClick={onClose}
-            aria-label="Close city comparison"
+            aria-label={t.closeLabel}
             className="p-2 text-slate-400 hover:text-sky-500 rounded-xl"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -132,7 +132,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
                     : 'bg-sky-50 border-sky-200 text-slate-800 shadow-sm'
                 }`}
               >
-                <h3 className="font-bold text-base">{item.location_name}</h3>
+                <h3 className="font-bold text-base">{localizeCityName(item.location_name, language)}</h3>
                 <p className={`text-xs capitalize ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{item.weather_description}</p>
                 <div className="text-3xl font-extrabold my-2">
                   {Math.round(item.temperature)}°C
@@ -149,11 +149,11 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
                   </div>
                   <div className="flex justify-between">
                     <span>{t.wind}:</span>
-                    <span className="font-semibold">{item.wind_speed} km/h</span>
+                    <span className="font-semibold">{item.wind_speed} {t.unitKmh}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t.precipitation}:</span>
-                    <span className="font-semibold">{item.precipitation} mm</span>
+                    <span className="font-semibold">{item.precipitation} {t.unitMm}</span>
                   </div>
                 </div>
               </div>

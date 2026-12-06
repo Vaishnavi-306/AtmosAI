@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weathergpt.app.R
 import com.weathergpt.app.data.model.CurrentWeather
+import com.weathergpt.app.ui.i18n.AppStrings
+import com.weathergpt.app.ui.i18n.LocalizedStrings
 import com.weathergpt.app.ui.theme.*
 import com.weathergpt.app.ui.viewmodel.WeatherViewModel
 
@@ -29,6 +31,8 @@ fun CompareScreen(
     modifier: Modifier = Modifier
 ) {
     val compareState by viewModel.compareState.collectAsState()
+    val language by viewModel.language.collectAsState()
+    val strings = LocalizedStrings.forLanguage(language)
 
     var inputCity1 by remember { mutableStateOf(compareState.city1) }
     var inputCity2 by remember { mutableStateOf(compareState.city2) }
@@ -42,7 +46,7 @@ fun CompareScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = stringResource(R.string.compare_cities),
+            text = strings.compareCities,
             style = MaterialTheme.typography.titleLarge,
             color = TextPrimary
         )
@@ -54,7 +58,7 @@ fun CompareScreen(
             OutlinedTextField(
                 value = inputCity1,
                 onValueChange = { inputCity1 = it },
-                label = { Text("City 1", fontSize = 12.sp) },
+                label = { Text(strings.city1Label, fontSize = 12.sp) },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
@@ -72,7 +76,7 @@ fun CompareScreen(
             OutlinedTextField(
                 value = inputCity2,
                 onValueChange = { inputCity2 = it },
-                label = { Text("City 2", fontSize = 12.sp) },
+                label = { Text(strings.city2Label, fontSize = 12.sp) },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
@@ -98,7 +102,7 @@ fun CompareScreen(
         ) {
             Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = null, tint = DarkBackground)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Compare Real-Time Weather", color = DarkBackground, fontWeight = FontWeight.Bold)
+            Text(strings.compareBtn, color = DarkBackground, fontWeight = FontWeight.Bold)
         }
 
         if (compareState.isLoading) {
@@ -123,13 +127,18 @@ fun CompareScreen(
                 )
             }
         } else if (compareState.weather1 != null && compareState.weather2 != null) {
-            ComparisonTable(w1 = compareState.weather1!!, w2 = compareState.weather2!!)
+            ComparisonTable(
+                w1 = compareState.weather1!!,
+                w2 = compareState.weather2!!,
+                language = language,
+                strings = strings
+            )
         }
     }
 }
 
 @Composable
-fun ComparisonTable(w1: CurrentWeather, w2: CurrentWeather) {
+fun ComparisonTable(w1: CurrentWeather, w2: CurrentWeather, language: String, strings: AppStrings) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
@@ -141,19 +150,19 @@ fun ComparisonTable(w1: CurrentWeather, w2: CurrentWeather) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Metric", fontWeight = FontWeight.Bold, color = TextSecondary, modifier = Modifier.weight(1.2f))
-                Text(w1.locationName ?: "City 1", fontWeight = FontWeight.Bold, color = Blue80, modifier = Modifier.weight(1f))
-                Text(w2.locationName ?: "City 2", fontWeight = FontWeight.Bold, color = Cyan80, modifier = Modifier.weight(1f))
+                Text(strings.metricHeader, fontWeight = FontWeight.Bold, color = TextSecondary, modifier = Modifier.weight(1.2f))
+                Text(LocalizedStrings.localizeCity(w1.locationName, language).ifBlank { strings.city1Label }, fontWeight = FontWeight.Bold, color = Blue80, modifier = Modifier.weight(1f))
+                Text(LocalizedStrings.localizeCity(w2.locationName, language).ifBlank { strings.city2Label }, fontWeight = FontWeight.Bold, color = Cyan80, modifier = Modifier.weight(1f))
             }
             HorizontalDivider(color = DarkSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
 
-            ComparisonRow("Temperature", "${w1.temperatureC.toInt()}°C", "${w2.temperatureC.toInt()}°C")
-            ComparisonRow("Feels Like", "${w1.feelsLikeC.toInt()}°C", "${w2.feelsLikeC.toInt()}°C")
-            ComparisonRow("Condition", w1.weatherDescription, w2.weatherDescription)
-            ComparisonRow("Humidity", "${w1.humidityPercent?.toInt() ?: "--"}%", "${w2.humidityPercent?.toInt() ?: "--"}%")
-            ComparisonRow("Wind", "${w1.windSpeedKmh ?: "--"} km/h", "${w2.windSpeedKmh ?: "--"} km/h")
-            ComparisonRow("Pressure", "${w1.pressureHpa?.toInt() ?: "--"} hPa", "${w2.pressureHpa?.toInt() ?: "--"} hPa")
-            ComparisonRow("Precipitation", "${w1.precipitationMm ?: 0.0} mm", "${w2.precipitationMm ?: 0.0} mm")
+            ComparisonRow(strings.temperatureLabel, "${w1.temperatureC.toInt()}°C", "${w2.temperatureC.toInt()}°C")
+            ComparisonRow(strings.feelsLike, "${w1.feelsLikeC.toInt()}°C", "${w2.feelsLikeC.toInt()}°C")
+            ComparisonRow(strings.conditionLabel, w1.weatherDescription, w2.weatherDescription)
+            ComparisonRow(strings.humidity, "${w1.humidityPercent?.toInt() ?: "--"}%", "${w2.humidityPercent?.toInt() ?: "--"}%")
+            ComparisonRow(strings.windSpeed, "${w1.windSpeedKmh ?: "--"} ${strings.unitKmh}", "${w2.windSpeedKmh ?: "--"} ${strings.unitKmh}")
+            ComparisonRow(strings.pressure, "${w1.pressureHpa?.toInt() ?: "--"} ${strings.unitHpa}", "${w2.pressureHpa?.toInt() ?: "--"} ${strings.unitHpa}")
+            ComparisonRow(strings.precipitation, "${w1.precipitationMm ?: 0.0} ${strings.unitMm}", "${w2.precipitationMm ?: 0.0} ${strings.unitMm}")
         }
     }
 }

@@ -1,8 +1,11 @@
 import React from 'react';
 import { Sun, Moon } from 'lucide-react';
+import { translations } from '../i18n/translations';
 
-export default function ThemeToggle({ theme = 'dark', onToggle }) {
+export default function ThemeToggle({ theme = 'dark', onToggle, language = 'en' }) {
   const isDark = theme === 'dark';
+  const t = translations[language] || translations.en;
+  const label = isDark ? t.toggleThemeLight : t.toggleThemeDark;
 
   return (
     <button
@@ -12,8 +15,8 @@ export default function ThemeToggle({ theme = 'dark', onToggle }) {
           ? 'bg-slate-800 border border-slate-700/80'
           : 'bg-sky-100 border border-sky-300'
       }`}
-      aria-label="Toggle Dark and Light theme"
-      title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+      aria-label={label}
+      title={label}
     >
       <div
         className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300 shadow-md ${
@@ -23,13 +26,13 @@ export default function ThemeToggle({ theme = 'dark', onToggle }) {
         }`}
       >
         {isDark ? (
-          <Moon className="w-4 h-4" />
+          <Moon className="w-4 h-4" aria-hidden="true" />
         ) : (
-          <Sun className="w-4 h-4 fill-slate-900 text-slate-900" />
+          <Sun className="w-4 h-4 fill-slate-900 text-slate-900" aria-hidden="true" />
         )}
       </div>
 
-      <div className="absolute inset-0 flex justify-between items-center px-2 pointer-events-none text-xs">
+      <div className="absolute inset-0 flex justify-between items-center px-2 pointer-events-none text-xs" aria-hidden="true">
         <span className={`transition-opacity ${isDark ? 'opacity-0' : 'opacity-60 text-sky-700'}`}>
           <Moon className="w-3.5 h-3.5" />
         </span>

@@ -5,8 +5,10 @@ Interacts with the OpenWeather API (data/2.5 and geo/1.0) for live weather obser
 Translates condition IDs into English, Hindi, and Marathi.
 """
 
+import asyncio
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
+from weakref import WeakKeyDictionary
 import httpx
 
 from backend.app.config import settings
@@ -47,6 +49,15 @@ class OpenWeatherProvider(WeatherProvider):
         self.geocoding_url = settings.OPENWEATHER_GEOCODING_URL.rstrip("/")
         self.timeout = settings.HTTP_TIMEOUT_SECONDS
         self._external_client = client
+        self._loop_clients: WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = WeakKeyDictionary()
+
+    def _get_pooled_client(self) -> httpx.AsyncClient:
+        loop = asyncio.get_running_loop()
+        client = self._loop_clients.get(loop)
+        if client is None or client.is_closed:
+            client = httpx.AsyncClient(timeout=self.timeout)
+            self._loop_clients[loop] = client
+        return client
 
     @property
     def name(self) -> str:
@@ -94,11 +105,8 @@ class OpenWeatherProvider(WeatherProvider):
     async def _request(self, url: str, params: dict) -> dict:
         """Execute async HTTP GET request to OpenWeather with error parsing."""
         try:
-            if self._external_client:
-                response = await self._external_client.get(url, params=params, timeout=self.timeout)
-            else:
-                async with httpx.AsyncClient(timeout=self.timeout) as client:
-                    response = await client.get(url, params=params)
+            client = self._external_client or self._get_pooled_client()
+            response = await client.get(url, params=params, timeout=self.timeout)
 
             if response.status_code == 401:
                 logger.error("OpenWeather responded with 401 Unauthorized (Invalid API Key)")
@@ -123,12 +131,12 @@ class OpenWeatherProvider(WeatherProvider):
             data = response.json()
             return data
 
-        except httpx.TimeoutException:
+        except httpx.TimeoutException as err:
             logger.error(f"Timeout connecting to OpenWeather at {url}")
-            raise WeatherProviderError("OpenWeather request timed out. Please try again.")
-        except httpx.ConnectError:
+            raise WeatherProviderError("OpenWeather request timed out. Please try again.") from err
+        except httpx.ConnectError as err:
             logger.error(f"Network error connecting to OpenWeather at {url}")
-            raise WeatherProviderError("Network connection to OpenWeather failed.")
+            raise WeatherProviderError("Network connection to OpenWeather failed.") from err
         except (RateLimitExceededError, LocationNotFoundError, InvalidParameterError, WeatherProviderError):
             raise
         except Exception as e:
@@ -137,7 +145,7 @@ class OpenWeatherProvider(WeatherProvider):
             if api_key and api_key in err_msg:
                 err_msg = err_msg.replace(api_key, "[REDACTED]")
             logger.error(f"Unexpected error in OpenWeather request: {err_msg}")
-            raise WeatherProviderError(f"Unexpected provider error: {err_msg}")
+            raise WeatherProviderError(f"Unexpected provider error: {err_msg}") from e
 
     async def get_current_weather(
         self, latitude: float, longitude: float, language: str = "en"

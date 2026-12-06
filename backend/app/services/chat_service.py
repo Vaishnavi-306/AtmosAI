@@ -47,14 +47,14 @@ class ChatService:
         comp_match = re.search(r"compare\s+([A-Za-z\u0900-\u097F]+)\s+(?:and|vs|with|to)\s+([A-Za-z\u0900-\u097F]+)", cleaned, re.IGNORECASE)
         if comp_match:
             return [comp_match.group(1).strip(), comp_match.group(2).strip()]
-        
+
         vs_match = re.search(r"([A-Za-z\u0900-\u097F]+)\s+vs\.?\s+([A-Za-z\u0900-\u097F]+)", cleaned, re.IGNORECASE)
         if vs_match:
             return [vs_match.group(1).strip(), vs_match.group(2).strip()]
 
         # Check single city pattern with word boundaries: "in Pune", "for Mumbai", "at Delhi"
         stopwords = {
-            "the", "this", "my", "our", "today", "tomorrow", "simple", "two", 
+            "the", "this", "my", "our", "today", "tomorrow", "simple", "two",
             "english", "hindi", "marathi", "language", "weather", "forecast", "climate"
         }
         in_matches = re.findall(r"\b(?:in|for|at|around|of)\s+([A-Za-z\u0900-\u097F]+)", cleaned, re.IGNORECASE)
@@ -134,7 +134,7 @@ class ChatService:
                 current = await weather_service.get_current_weather(
                     resolved_lat, resolved_lon, language=request.language
                 )
-                
+
                 # Fetch forecast if query asks for tomorrow or 5 days
                 forecast_data = None
                 query_lower = request.message.lower()

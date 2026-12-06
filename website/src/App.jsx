@@ -61,6 +61,9 @@ export default function App() {
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     try {
       localStorage.setItem('atmosai_lang', newLang);
     } catch {}
@@ -112,7 +115,7 @@ export default function App() {
   // Handle GPS location request
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+      alert(t.geolocationUnsupported);
       return;
     }
 
@@ -154,7 +157,7 @@ export default function App() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-sky-600 focus:text-white focus:font-bold focus:shadow-lg"
       >
-        Skip to main content
+        {t.skipToContent}
       </a>
       {/* Animated Weather Background (Clouds & Rain Particles) */}
       <WeatherBackground theme={theme} weatherCode={weather?.weather_code} />
@@ -266,7 +269,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className={`relative z-10 border-t py-6 mt-12 text-center text-xs transition-colors duration-300 ${
-        isDark ? 'border-slate-800/80 bg-slate-950/70 text-slate-500' : 'border-sky-200/60 bg-white/60 text-slate-600'
+        isDark ? 'border-slate-800/80 bg-slate-950/70 text-slate-400' : 'border-sky-200/60 bg-white/60 text-slate-700'
       }`}>
         <p>{t.poweredBy}</p>
         <p className="mt-1 font-medium">

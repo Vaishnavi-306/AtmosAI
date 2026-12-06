@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Calendar, CloudRain, Wind, MapPin, Sparkles } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { translations, getLocale, localizeCityName } from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 import HourlyForecast from './HourlyForecast';
 
@@ -15,13 +15,14 @@ export default function ForecastView({
 }) {
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
+  const locale = getLocale(language);
 
   if (!forecast || !forecast.daily) return null;
 
   const formatDate = (dateStr) => {
     try {
       const d = new Date(dateStr);
-      return d.toLocaleDateString(language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-US', {
+      return d.toLocaleDateString(locale, {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
@@ -31,7 +32,7 @@ export default function ForecastView({
     }
   };
 
-  const todayDateStr = new Date(weather?.observation_time || Date.now()).toLocaleDateString([], {
+  const todayDateStr = new Date(weather?.observation_time || Date.now()).toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -61,19 +62,19 @@ export default function ForecastView({
 
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                {weather?.location_name || 'Forecast'}
-              </h2>
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                {localizeCityName(weather?.location_name, language) || t.sevenDayForecast}
+              </h1>
               <button
                 onClick={onOpenLocationModal}
                 className="p-1 text-sky-500 hover:text-sky-400 rounded-lg"
-                title="Change Location"
+                title={t.changeLocation}
               >
                 <MapPin className="w-4 h-4" />
               </button>
             </div>
             <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {todayDateStr} • {language === 'hi' ? '7 दिवसीय विस्तृत पूर्वानुमान' : language === 'mr' ? '७ दिवसांचा सविस्तर अंदाज' : '7-Day Extended Forecast'}
+              {todayDateStr} • {t.extendedForecastSub}
             </p>
           </div>
         </div>
@@ -100,9 +101,9 @@ export default function ForecastView({
       >
         <div className="flex items-center gap-2 mb-6">
           <Calendar className="w-5 h-5 text-sky-500" />
-          <h3 className="text-lg font-bold tracking-tight">
-            {language === 'hi' ? 'दैनिक मौसम पूर्वानुमान' : language === 'mr' ? 'दैनिक हवामान अंदाज' : 'Daily Weather Forecast'}
-          </h3>
+          <h2 className="text-lg font-bold tracking-tight">
+            {t.dailyForecastTitle}
+          </h2>
         </div>
 
         <div className="space-y-3">
@@ -133,7 +134,7 @@ export default function ForecastView({
                       </p>
                       {isToday && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white">
-                          NOW
+                          {t.nowBadge}
                         </span>
                       )}
                     </div>
@@ -145,7 +146,7 @@ export default function ForecastView({
 
                 {/* Metrics: Precipitation & Wind */}
                 <div className="flex items-center gap-4 text-xs font-semibold">
-                  <div className="flex items-center gap-1.5" title="Precipitation Probability">
+                  <div className="flex items-center gap-1.5" title={t.precipProbTitle}>
                     <CloudRain className="w-4 h-4 text-sky-500" />
                     <span>
                       {item.precipitation_probability_max !== null && item.precipitation_probability_max > 0
@@ -154,14 +155,14 @@ export default function ForecastView({
                     </span>
                     {item.precipitation_sum !== null && item.precipitation_sum > 0 && (
                       <span className={`text-[11px] font-normal ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        ({item.precipitation_sum}mm)
+                        ({item.precipitation_sum}{t.unitMm})
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5" title="Wind">
+                  <div className="flex items-center gap-1.5" title={t.wind}>
                     <Wind className="w-4 h-4 text-teal-500" />
-                    <span>{Math.round(item.wind_speed_max || weather?.wind_speed || 10)} km/h</span>
+                    <span>{Math.round(item.wind_speed_max || weather?.wind_speed || 10)} {t.unitKmh}</span>
                   </div>
                 </div>
 

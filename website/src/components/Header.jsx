@@ -3,7 +3,7 @@ import {
   CloudSun, Search, MapPin, Globe, Sparkles, Scale, Navigation, Loader2, Calendar, Home 
 } from 'lucide-react';
 import { api } from '../api/client';
-import { translations } from '../i18n/translations';
+import { translations, localizeCityName, localizeRegionName } from '../i18n/translations';
 import ThemeToggle from './ThemeToggle';
 
 export default function Header({ 
@@ -123,16 +123,16 @@ export default function Header({
                 ? 'bg-slate-800/90 border-slate-700 text-slate-200'
                 : 'bg-sky-50 border-sky-200 text-slate-700'
             }`}
-            title="Change Location"
+            title={t.changeLocation}
           >
             <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-            <span className="truncate">{currentCity?.name || 'Select City'}</span>
+            <span className="truncate">{localizeCityName(currentCity?.name, language) || t.selectCity}</span>
           </button>
 
           {/* Theme Toggle & Language Switcher */}
           <div className="flex items-center gap-1.5 shrink-0">
             {onToggleTheme && (
-              <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+              <ThemeToggle theme={theme} onToggle={onToggleTheme} language={language} />
             )}
 
             <div
@@ -141,17 +141,19 @@ export default function Header({
               }`}
             >
               {[
-                { code: 'en', label: 'EN' },
-                { code: 'hi', label: 'हिं' },
-                { code: 'mr', label: 'मरा' },
+                { code: 'en', label: 'EN', full: 'English' },
+                { code: 'hi', label: 'हिं', full: 'Hindi' },
+                { code: 'mr', label: 'मरा', full: 'Marathi' },
               ].map((lang) => (
                 <button
                   key={lang.code}
                   onClick={() => onLanguageChange(lang.code)}
+                  aria-label={`Switch language to ${lang.full}`}
+                  aria-pressed={language === lang.code}
                   className={`px-1.5 py-1 text-[11px] rounded-lg font-bold transition-all ${
                     language === lang.code
                       ? 'bg-sky-500 text-white shadow-sm'
-                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
+                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   {lang.label}
@@ -245,8 +247,8 @@ export default function Header({
                 >
                   <div className="flex items-center gap-2">
                     <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-                    <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{item.name}</span>
-                    {item.admin1 && <span className="text-[10px] text-slate-400">({item.admin1})</span>}
+                    <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{localizeCityName(item.name, language)}</span>
+                    {item.admin1 && <span className="text-[10px] text-slate-400">({localizeRegionName(item.admin1, language)})</span>}
                   </div>
                   {item.country && (
                     <span
@@ -254,7 +256,7 @@ export default function Header({
                         isDark ? 'bg-slate-700 text-slate-300' : 'bg-sky-100 text-sky-800'
                       }`}
                     >
-                      {item.country}
+                      {localizeRegionName(item.country, language)}
                     </span>
                   )}
                 </button>
@@ -300,24 +302,26 @@ export default function Header({
             >
               <button
                 onClick={() => onSelectView('home')}
+                aria-pressed={activeView === 'home'}
                 className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
                   activeView === 'home'
                     ? 'bg-sky-500 text-white shadow-md'
                     : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Home className="w-4 h-4" />
+                <Home className="w-4 h-4" aria-hidden="true" />
                 <span>{language === 'hi' ? 'आज' : language === 'mr' ? 'आज' : 'Today'}</span>
               </button>
               <button
                 onClick={() => onSelectView('forecast')}
+                aria-pressed={activeView === 'forecast'}
                 className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
                   activeView === 'forecast'
                     ? 'bg-sky-500 text-white shadow-md'
                     : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-4 h-4" aria-hidden="true" />
                 <span>{language === 'hi' ? 'पूर्वानुमान' : language === 'mr' ? 'अंदाज' : 'Forecast'}</span>
               </button>
             </div>
@@ -378,8 +382,8 @@ export default function Header({
                   >
                     <div className="flex items-center gap-2.5">
                       <MapPin className="w-4 h-4 text-sky-500 shrink-0" />
-                      <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{item.name}</span>
-                      {item.admin1 && <span className="text-xs text-slate-400">({item.admin1})</span>}
+                      <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{localizeCityName(item.name, language)}</span>
+                      {item.admin1 && <span className="text-xs text-slate-400">({localizeRegionName(item.admin1, language)})</span>}
                     </div>
                     {item.country && (
                       <span
@@ -387,7 +391,7 @@ export default function Header({
                           isDark ? 'bg-slate-700 text-slate-300' : 'bg-sky-100 text-sky-800'
                         }`}
                       >
-                        {item.country}
+                        {localizeRegionName(item.country, language)}
                       </span>
                     )}
                   </button>
@@ -400,7 +404,7 @@ export default function Header({
           <div className="flex items-center gap-2 shrink-0">
             {/* Theme Toggle Button */}
             {onToggleTheme && (
-              <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+              <ThemeToggle theme={theme} onToggle={onToggleTheme} language={language} />
             )}
 
             {/* Select Location Button */}
@@ -450,17 +454,19 @@ export default function Header({
             >
               <Globe className={`w-3.5 h-3.5 ml-1.5 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
               {[
-                { code: 'en', label: 'EN' },
-                { code: 'hi', label: 'हिं' },
-                { code: 'mr', label: 'मरा' },
+                { code: 'en', label: 'EN', full: 'English' },
+                { code: 'hi', label: 'हिं', full: 'Hindi' },
+                { code: 'mr', label: 'मरा', full: 'Marathi' },
               ].map((lang) => (
                 <button
                   key={lang.code}
                   onClick={() => onLanguageChange(lang.code)}
+                  aria-label={`Switch language to ${lang.full}`}
+                  aria-pressed={language === lang.code}
                   className={`px-2 py-1 text-xs rounded-lg font-semibold transition-all ${
                     language === lang.code
                       ? 'bg-sky-500 text-white shadow-sm'
-                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
+                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   {lang.label}

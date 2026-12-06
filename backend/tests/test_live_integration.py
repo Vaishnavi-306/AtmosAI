@@ -1,6 +1,4 @@
 import pytest
-import httpx
-from backend.app.main import app
 
 
 @pytest.mark.asyncio

@@ -3,7 +3,7 @@ import {
   X, MapPin, Search, Navigation, Compass, Globe, Check, Loader2, Sparkles 
 } from 'lucide-react';
 import { api } from '../api/client';
-import { translations } from '../i18n/translations';
+import { translations, localizeCityName, localizeRegionName } from '../i18n/translations';
 
 const POPULAR_LOCATIONS = [
   {
@@ -116,7 +116,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
     const lat = parseFloat(customLat);
     const lon = parseFloat(customLon);
     if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      setCoordError("Please enter valid latitude (-90 to 90) and longitude (-180 to 180).");
+      setCoordError(t.invalidCoordsError);
       return;
     }
     setCoordError(null);
@@ -158,16 +158,16 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
             </div>
             <div>
               <h2 id="location-modal-title" className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {language === 'hi' ? 'स्थान चुनें' : language === 'mr' ? 'स्थान निवडा' : 'Select Location'}
+                {t.selectLocation}
               </h2>
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                {language === 'hi' ? 'सटीक मौसम देखने के लिए कोई शहर या जिला चुनें' : language === 'mr' ? 'थेट हवामान पाहण्यासाठी शहर किंवा जिल्हा निवडा' : 'Choose a city or enter coordinates for live weather'}
+                {t.selectLocationSub}
               </p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            aria-label="Close location selector"
+            aria-label={t.closeLabel}
             className={`p-2 rounded-xl transition-colors ${
               isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-sky-100'
             }`}
@@ -186,7 +186,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={language === 'hi' ? 'शहर का नाम खोजें (उदा: पुणे, मुंबई, नासिक)...' : language === 'mr' ? 'शहर शोधा (उदा: पुणे, मुंबई, नाशिक)...' : 'Search any city or district name...'}
+              placeholder={t.locationSearchPlaceholder}
               className={`w-full text-sm rounded-2xl pl-10 pr-10 py-3 transition-all focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
                 isDark
                   ? 'bg-slate-800/90 border border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:border-sky-500'
@@ -261,7 +261,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
               {isSearching ? (
                 <div className={`py-8 text-center text-sm flex items-center justify-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
-                  <span>Searching locations...</span>
+                  <span>{t.searchingLocations}</span>
                 </div>
               ) : searchResults.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -278,11 +278,11 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                       <div className="flex items-center gap-2.5">
                         <MapPin className="w-4 h-4 text-sky-500 group-hover:scale-110 transition-transform" />
                         <div>
-                          <div className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{loc.name}</div>
-                          <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{loc.admin1 ? `${loc.admin1}, ` : ''}{loc.country}</div>
+                          <div className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{localizeCityName(loc.name, language)}</div>
+                          <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{loc.admin1 ? `${localizeRegionName(loc.admin1, language)}, ` : ''}{localizeRegionName(loc.country, language)}</div>
                         </div>
                       </div>
-                      <span className={`text-[11px] font-mono ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                      <span className={`text-[11px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                         {loc.latitude.toFixed(2)}°, {loc.longitude.toFixed(2)}°
                       </span>
                     </button>
@@ -290,7 +290,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                 </div>
               ) : (
                 <div className={`py-8 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  No matching cities found. Try searching for a different district or spelling.
+                  {t.noCitiesFound}
                 </div>
               )}
             </div>
@@ -301,7 +301,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                 isDark ? 'bg-sky-950/30 border-sky-800/40 text-sky-200' : 'bg-sky-50 border-sky-200 text-sky-800'
               }`}>
                 <Compass className="w-5 h-5 text-sky-500 shrink-0" />
-                <span>Enter exact geographic decimal coordinates for custom micro-climate weather data.</span>
+                <span>{t.customCoordsInfo}</span>
               </div>
 
               {coordError && (
@@ -311,13 +311,13 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
               )}
 
               <div>
-                <label htmlFor="custom-loc-name" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Location Name (Optional)</label>
+                <label htmlFor="custom-loc-name" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t.locationNameOptional}</label>
                 <input
                   id="custom-loc-name"
                   type="text"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
-                  placeholder="e.g. My Farm / Home Town"
+                  placeholder={t.locationNamePlaceholder}
                   className={`w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-sky-500 ${
                     isDark ? 'bg-slate-800/90 border-slate-700 text-slate-100 placeholder:text-slate-500' : 'bg-white border-sky-200 text-slate-800 placeholder:text-slate-400'
                   }`}
@@ -326,7 +326,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="custom-lat" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Latitude (-90 to 90)</label>
+                  <label htmlFor="custom-lat" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t.latitudeLabel}</label>
                   <input
                     id="custom-lat"
                     type="number"
@@ -341,7 +341,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                   />
                 </div>
                 <div>
-                  <label htmlFor="custom-lon" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Longitude (-180 to 180)</label>
+                  <label htmlFor="custom-lon" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{t.longitudeLabel}</label>
                   <input
                     id="custom-lon"
                     type="number"
@@ -361,7 +361,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                 type="submit"
                 className="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-sm shadow-lg shadow-sky-500/20 transition-all mt-4"
               >
-                Apply Coordinates & View Weather
+                {t.applyCoordsBtn}
               </button>
             </form>
           ) : (
@@ -394,8 +394,8 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                           }`}
                         >
                           <div>
-                            <div className="text-xs font-semibold">{city.name}</div>
-                            <div className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{city.state}</div>
+                            <div className="text-xs font-semibold">{localizeCityName(city.name, language)}</div>
+                            <div className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{localizeRegionName(city.state, language)}</div>
                           </div>
                           {isCurrent && <Check className="w-3.5 h-3.5 text-sky-500 shrink-0" />}
                         </button>

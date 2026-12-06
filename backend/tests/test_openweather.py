@@ -11,15 +11,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 from backend.app.config import settings
 from backend.app.database.cache import weather_cache
-from backend.app.providers.base import WeatherProvider
 from backend.app.providers.factory import get_weather_provider
 from backend.app.providers.openweather import OpenWeatherProvider
 from backend.app.providers.open_meteo import OpenMeteoProvider
-from backend.app.services.weather_service import weather_service
 from backend.app.utils.exceptions import (
     WeatherProviderError,
     RateLimitExceededError,
-    LocationNotFoundError,
     InvalidParameterError,
     WeatherGPTException,
 )

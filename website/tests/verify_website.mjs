@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { translations } from '../src/i18n/translations.js';
+import { translations, localizeCityName, localizeProviderName, getLocale } from '../src/i18n/translations.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -66,4 +66,40 @@ test('client-side AI assistant responses contain no emojis', () => {
   const clientJs = fs.readFileSync(path.join(ROOT, 'src/api/client.js'), 'utf8');
   const emojiRe = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/u;
   assert.ok(!emojiRe.test(clientJs), 'website/src/api/client.js must not contain emojis in AI replies');
+});
+
+test('accessibility contrast, heading hierarchy, layout stacking, and security headers', () => {
+  const forecastView = fs.readFileSync(path.join(ROOT, 'src/components/ForecastView.jsx'), 'utf8');
+  assert.ok(forecastView.includes('<h1'), 'ForecastView must render top-level h1');
+
+  const weatherBg = fs.readFileSync(path.join(ROOT, 'src/components/WeatherBackground.jsx'), 'utf8');
+  assert.ok(weatherBg.includes('aria-hidden="true"'), 'Decorative background must have aria-hidden');
+
+  const iconCmp = fs.readFileSync(path.join(ROOT, 'src/components/WeatherConditionIcon.jsx'), 'utf8');
+  assert.ok(iconCmp.includes('aria-hidden="true"'), 'Decorative weather icon must have aria-hidden');
+
+  const appJsx = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8');
+  const hourlyPos = appJsx.indexOf('<HourlyForecast');
+  const dailyPos = appJsx.indexOf('<DailyForecast');
+  assert.ok(hourlyPos > 0 && dailyPos > hourlyPos, 'DailyForecast must follow HourlyForecast vertically');
+
+  const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  const hdrs = JSON.stringify(vercelJson.headers || []);
+  assert.ok(hdrs.includes('X-Content-Type-Options'), 'Missing X-Content-Type-Options in vercel.json');
+  assert.ok(hdrs.includes('X-Frame-Options'), 'Missing X-Frame-Options in vercel.json');
+});
+
+test('city, provider, unit, and locale helpers translate values for hi and mr', () => {
+  assert.equal(getLocale('en'), 'en-US');
+  assert.equal(getLocale('hi'), 'hi-IN');
+  assert.equal(getLocale('mr'), 'mr-IN');
+  assert.equal(localizeCityName('Pune', 'hi'), 'पुणे');
+  assert.equal(localizeCityName('Pune', 'mr'), 'पुणे');
+  assert.equal(localizeCityName('New Delhi', 'mr'), 'नवी दिल्ली');
+  assert.equal(localizeProviderName('live-meteo', 'hi'), 'लाइव मौसम');
+  assert.equal(localizeProviderName('live-meteo', 'mr'), 'थेट हवामान');
+  assert.equal(translations.hi.unitKmh, 'किमी/घंटा');
+  assert.equal(translations.mr.unitKmh, 'किमी/तास');
+  assert.equal(translations.hi.sevenDaysLabel, '7 दिन');
+  assert.equal(translations.mr.sevenDaysLabel, '७ दिवस');
 });

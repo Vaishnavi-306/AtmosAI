@@ -6,7 +6,7 @@ Ready to be augmented or replaced with direct LLM calls in Phase 3.
 """
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from backend.app.ai.base import AIAssistantService
 from backend.app.schemas.chat import ChatRequest, ChatResponse
 

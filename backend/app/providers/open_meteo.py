@@ -4,8 +4,10 @@ Interacts with the Open-Meteo REST API for live weather, forecasts, and geocodin
 Translates WMO weather codes into English, Hindi, and Marathi.
 """
 
+import asyncio
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
+from weakref import WeakKeyDictionary
 import httpx
 
 from backend.app.config import settings
@@ -19,6 +21,7 @@ from backend.app.utils.exceptions import (
     RateLimitExceededError,
     InvalidParameterError,
 )
+from backend.app.utils.localization import localize_city_name
 from backend.app.utils.logger import logger
 
 # WMO Weather Interpretation Codes translated to English, Hindi, and Marathi
@@ -55,6 +58,15 @@ class OpenMeteoProvider(WeatherProvider):
         self.geocoding_url = settings.WEATHER_GEOCODING_URL.rstrip("/")
         self.timeout = settings.HTTP_TIMEOUT_SECONDS
         self._external_client = client
+        self._loop_clients: WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = WeakKeyDictionary()
+
+    def _get_pooled_client(self) -> httpx.AsyncClient:
+        loop = asyncio.get_running_loop()
+        client = self._loop_clients.get(loop)
+        if client is None or client.is_closed:
+            client = httpx.AsyncClient(timeout=self.timeout)
+            self._loop_clients[loop] = client
+        return client
 
     @property
     def name(self) -> str:
@@ -65,13 +77,10 @@ class OpenMeteoProvider(WeatherProvider):
         return descriptions.get(lang, descriptions.get("en", "Unknown"))
 
     async def _request(self, url: str, params: dict) -> dict:
-        """Execute async HTTP GET request with robust error parsing."""
+        """Execute async HTTP GET request with connection pooling and robust error parsing."""
         try:
-            if self._external_client:
-                response = await self._external_client.get(url, params=params, timeout=self.timeout)
-            else:
-                async with httpx.AsyncClient(timeout=self.timeout) as client:
-                    response = await client.get(url, params=params)
+            client = self._external_client or self._get_pooled_client()
+            response = await client.get(url, params=params, timeout=self.timeout)
 
             if response.status_code == 429:
                 logger.warning("Open-Meteo rate limit encountered")
@@ -87,17 +96,17 @@ class OpenMeteoProvider(WeatherProvider):
                 raise WeatherProviderError(message=data.get("reason", "Open-Meteo provider error"))
             return data
 
-        except httpx.TimeoutException:
+        except httpx.TimeoutException as err:
             logger.error(f"Timeout connecting to Open-Meteo at {url}")
-            raise WeatherProviderError("Weather provider request timed out. Please try again.")
-        except httpx.ConnectError:
+            raise WeatherProviderError("Weather provider request timed out. Please try again.") from err
+        except httpx.ConnectError as err:
             logger.error(f"Network error connecting to Open-Meteo at {url}")
-            raise WeatherProviderError("Network connection to meteorological service failed.")
+            raise WeatherProviderError("Network connection to meteorological service failed.") from err
         except (RateLimitExceededError, InvalidParameterError, WeatherProviderError):
             raise
         except Exception as e:
             logger.error(f"Unexpected error in Open-Meteo request: {str(e)}")
-            raise WeatherProviderError(f"Unexpected provider error: {str(e)}")
+            raise WeatherProviderError(f"Unexpected provider error: {str(e)}") from e
 
     async def get_current_weather(
         self, latitude: float, longitude: float, language: str = "en"
@@ -231,10 +240,11 @@ class OpenMeteoProvider(WeatherProvider):
 
         results: List[LocationResult] = []
         for item in raw_results:
+            raw_name = item.get("name", "Unknown")
             results.append(
                 LocationResult(
                     id=item.get("id"),
-                    name=item.get("name", "Unknown"),
+                    name=localize_city_name(raw_name, language) or raw_name,
                     latitude=float(item.get("latitude")),
                     longitude=float(item.get("longitude")),
                     elevation=item.get("elevation"),

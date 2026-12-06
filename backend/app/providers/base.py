@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import List
 from backend.app.schemas.weather import CurrentWeatherData
 from backend.app.schemas.forecast import ForecastData
 from backend.app.schemas.location import LocationResult

@@ -2,7 +2,7 @@ import React from 'react';
 import { 
   Thermometer, Droplets, Wind, Gauge, CloudRain, Sunrise, Sunset, Sparkles, MapPin, ChevronRight, Calendar 
 } from 'lucide-react';
-import { translations } from '../i18n/translations';
+import { translations, getLocale, localizeCityName, localizeProviderName } from '../i18n/translations';
 import WeatherConditionIcon from './WeatherConditionIcon';
 
 export default function CurrentWeather({ 
@@ -15,6 +15,7 @@ export default function CurrentWeather({
 }) {
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
+  const locale = getLocale(language);
 
   if (!weather) return null;
 
@@ -22,17 +23,20 @@ export default function CurrentWeather({
     if (!isoString) return '--:--';
     try {
       const d = new Date(isoString);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     } catch {
       return isoString;
     }
   };
 
-  const todayDateStr = new Date(weather.observation_time || Date.now()).toLocaleDateString([], {
+  const todayDateStr = new Date(weather.observation_time || Date.now()).toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
   });
+
+  const displayCity = localizeCityName(weather.location_name, language);
+  const displayProvider = localizeProviderName(weather.provider, language);
 
   return (
     <div
@@ -59,7 +63,7 @@ export default function CurrentWeather({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {weather.location_name || `${weather.latitude.toFixed(2)}°, ${weather.longitude.toFixed(2)}°`}
+              {displayCity || `${weather.latitude.toFixed(2)}°, ${weather.longitude.toFixed(2)}°`}
             </h1>
             <button
               onClick={onOpenLocationModal}
@@ -68,10 +72,10 @@ export default function CurrentWeather({
                   ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40'
                   : 'bg-sky-100 hover:bg-sky-200 text-sky-700 border border-sky-300'
               }`}
-              title="Change Location"
+              title={t.changeLocation}
             >
               <MapPin className="w-3 h-3 text-sky-500" />
-              <span>{language === 'hi' ? 'स्थान बदलें' : language === 'mr' ? 'स्थान बदला' : 'Change'}</span>
+              <span>{t.changeBtn}</span>
             </button>
             <span
               className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
@@ -80,7 +84,7 @@ export default function CurrentWeather({
                   : 'bg-sky-100/80 text-sky-800 border border-sky-200'
               }`}
             >
-              {weather.provider}
+              {displayProvider}
             </span>
           </div>
 
@@ -100,7 +104,7 @@ export default function CurrentWeather({
                   ? 'bg-slate-700/60 hover:bg-slate-700 text-slate-200 border border-slate-600/50'
                   : 'bg-white hover:bg-sky-50 text-slate-700 border border-sky-200 shadow-sm'
               }`}
-              title="View 7-day forecast"
+              title={t.viewSevenDayForecast}
             >
               <Calendar className="w-3.5 h-3.5 text-sky-500" />
               <span>{language === 'hi' ? 'पूर्वानुमान' : language === 'mr' ? 'अंदाज' : 'Forecast'}</span>
@@ -201,7 +205,7 @@ export default function CurrentWeather({
             <Wind className="w-4 h-4 text-teal-500" />
           </div>
           <span className="text-lg font-bold">
-            {weather.wind_speed !== null ? `${weather.wind_speed} km/h` : '--'}
+            {weather.wind_speed !== null ? `${weather.wind_speed} ${t.unitKmh}` : '--'}
           </span>
         </div>
 
@@ -218,7 +222,7 @@ export default function CurrentWeather({
             <CloudRain className="w-4 h-4 text-indigo-500" />
           </div>
           <span className="text-lg font-bold">
-            {weather.precipitation !== null ? `${weather.precipitation} mm` : '0 mm'}
+            {weather.precipitation !== null ? `${weather.precipitation} ${t.unitMm}` : `0 ${t.unitMm}`}
           </span>
         </div>
 
@@ -235,7 +239,7 @@ export default function CurrentWeather({
             <Gauge className="w-4 h-4 text-violet-500" />
           </div>
           <span className="text-lg font-bold">
-            {weather.surface_pressure !== null ? `${Math.round(weather.surface_pressure)} hPa` : '--'}
+            {weather.surface_pressure !== null ? `${Math.round(weather.surface_pressure)} ${t.unitHpa}` : '--'}
           </span>
         </div>
 
