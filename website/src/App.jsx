@@ -247,18 +247,14 @@ export default function App() {
 
                 {/* Hourly & Daily Forecasts */}
                 {forecast && (
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 space-y-6">
-                      <HourlyForecast hourly={forecast.hourly} language={language} theme={theme} />
-                    </div>
-                    <div className="lg:col-span-1">
-                      <DailyForecast 
-                        daily={forecast.daily} 
-                        language={language} 
-                        theme={theme}
-                        onSelectForecast={() => setActiveView('forecast')}
-                      />
-                    </div>
+                  <div className="space-y-6">
+                    <HourlyForecast hourly={forecast.hourly} language={language} theme={theme} />
+                    <DailyForecast 
+                      daily={forecast.daily} 
+                      language={language} 
+                      theme={theme}
+                      onSelectForecast={() => setActiveView('forecast')}
+                    />
                   </div>
                 )}
               </>
