@@ -109,14 +109,28 @@ test('city, provider, unit, and locale helpers translate values and format IN lo
   assert.equal(localizeProviderName('live-meteo', 'mr'), 'थेट हवामान');
   assert.equal(translations.hi.unitKmh, 'किमी/घंटा');
   assert.equal(translations.mr.unitKmh, 'किमी/तास');
-  assert.equal(translations.hi.sevenDaysLabel, '7 दिन');
+  assert.equal(translations.hi.sevenDaysLabel, '७ दिन');
   assert.equal(translations.mr.sevenDaysLabel, '७ दिवस');
 
   assert.equal(formatLocalizedNumber(27, 'en'), '27');
+  assert.equal(formatLocalizedNumber(27, 'hi'), '२७');
   assert.equal(formatLocalizedNumber(27, 'mr'), '२७');
-  assert.ok(formatLocalizedTime('2026-12-06T06:15:00', 'mr').includes('०६'));
-  assert.ok(formatLocalizedDate('2026-12-06', 'hi').includes('दिस'));
-  assert.ok(formatLocalizedDate('2026-12-06', 'mr').includes('६'));
+
+  const enTime = formatLocalizedTime('2026-12-06T06:15:00', 'en');
+  assert.ok(enTime.includes('AM'), `Expected English AM in ${enTime}`);
+
+  const hiTimeAm = formatLocalizedTime('2026-12-06T06:15:00', 'hi');
+  const hiTimePm = formatLocalizedTime('2026-12-06T18:30:00', 'hi');
+  assert.ok(hiTimeAm.includes('०६') && hiTimeAm.includes('पूर्वाह्न'), `Expected Hindi AM in ${hiTimeAm}`);
+  assert.ok(hiTimePm.includes('०६') && hiTimePm.includes('अपराह्न'), `Expected Hindi PM in ${hiTimePm}`);
+
+  const mrTimeAm = formatLocalizedTime('2026-12-06T06:15:00', 'mr');
+  const mrTimePm = formatLocalizedTime('2026-12-06T18:30:00', 'mr');
+  assert.ok(mrTimeAm.includes('०६') && mrTimeAm.includes('म.पू.'), `Expected Marathi AM in ${mrTimeAm}`);
+  assert.ok(mrTimePm.includes('०६') && mrTimePm.includes('म.उ.'), `Expected Marathi PM in ${mrTimePm}`);
+
+  assert.ok(formatLocalizedDate('2026-12-06', 'hi').includes('६') && formatLocalizedDate('2026-12-06', 'hi').includes('दिस'));
+  assert.ok(formatLocalizedDate('2026-12-06', 'mr').includes('६') && formatLocalizedDate('2026-12-06', 'mr').includes('डिसें'));
 });
 
 test('AI grounded fallback strictly uses selected city and never fabricates unavailable weather', async () => {
@@ -165,4 +179,18 @@ test('AI grounded fallback strictly uses selected city and never fabricates unav
     forecast: null,
   });
   assert.ok(unavailable.reply.includes('उपलब्ध नाही'), 'Should show unavailable notice instead of fake weather');
+
+  // AtmosAI project knowledge retrieval in EN, HI, MR
+  for (const lang of ['en', 'hi', 'mr']) {
+    const kbRes = await generateGroundedAIResponse({
+      message: 'How does AtmosAI architecture work?',
+      language: lang,
+      latitude: null,
+      longitude: null,
+      location_name: 'Pune',
+      weather: null,
+      forecast: null,
+    });
+    assert.ok(kbRes.reply.includes('FastAPI'), `Expected AtmosAI stack details in ${lang}`);
+  }
 });

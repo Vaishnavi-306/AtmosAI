@@ -3,7 +3,7 @@
     <string name="search_hint">शहर या जिला खोजें...</string>
     <string name="current_weather">वर्तमान मौसम</string>
     <string name="hourly_forecast">प्रति घंटा पूर्वानुमान</string>
-    <string name="daily_forecast">7-दिवसीय पूर्वानुमान</string>
+    <string name="daily_forecast">७-दिवसीय पूर्वानुमान</string>
     <string name="ai_assistant">एआई मौसम सहायक</string>
     <string name="compare_cities">शहरों की तुलना करें</string>
     <string name="active_alerts">गंभीर मौसम चेतावनी</string>

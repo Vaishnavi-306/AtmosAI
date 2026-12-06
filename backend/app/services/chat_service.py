@@ -8,7 +8,9 @@ import asyncio
 import re
 from typing import Any, Dict, List, Optional
 from backend.app.ai.base import AIAssistantService
+from backend.app.ai.gemini_assistant import GeminiAssistant
 from backend.app.ai.mock_assistant import SafeAIAssistant
+from backend.app.config import settings
 from backend.app.schemas.chat import ChatRequest, ChatResponse
 from backend.app.services.weather_service import weather_service
 from backend.app.services.location_service import location_service
@@ -18,7 +20,17 @@ from backend.app.utils.logger import logger
 
 class ChatService:
     def __init__(self, ai_assistant: Optional[AIAssistantService] = None):
-        self.assistant = ai_assistant or SafeAIAssistant()
+        self._explicit_assistant = ai_assistant
+        self.safe_assistant = ai_assistant or SafeAIAssistant()
+        self.gemini_assistant = GeminiAssistant(fallback=self.safe_assistant)
+
+    @property
+    def assistant(self) -> AIAssistantService:
+        if self._explicit_assistant is not None:
+            return self._explicit_assistant
+        if settings.GEMINI_API_KEY.strip() and settings.AI_PROVIDER.lower() in ("gemini", "auto", "mock"):
+            return self.gemini_assistant
+        return self.safe_assistant
 
     def _extract_cities(self, text: str, default_location: Optional[str] = None) -> List[str]:
         """Attempt to extract city names from flexible query patterns like 'compare like mumbai and pune', 'compare with delhi'."""

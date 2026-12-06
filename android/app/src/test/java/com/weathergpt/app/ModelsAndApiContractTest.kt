@@ -140,7 +140,7 @@ class ModelsAndApiContractTest {
 
         val hi = LocalizedStrings.forLanguage("hi")
         assertEquals("किमी/घंटा", hi.unitKmh)
-        assertEquals("7-दिवसीय पूर्वानुमान", hi.dailyForecast)
+        assertEquals("७-दिवसीय पूर्वानुमान", hi.dailyForecast)
 
         val mr = LocalizedStrings.forLanguage("mr")
         assertEquals("किमी/तास", mr.unitKmh)
@@ -150,8 +150,17 @@ class ModelsAndApiContractTest {
         assertEquals("hi-IN", LocalizedStrings.localeForLanguage("hi").toLanguageTag())
         assertEquals("mr-IN", LocalizedStrings.localeForLanguage("mr").toLanguageTag())
         assertEquals("27", LocalizedStrings.formatNumber(27, "en", 0))
+        assertEquals("२७", LocalizedStrings.formatNumber(27, "hi", 0))
         assertEquals("२७", LocalizedStrings.formatNumber(27, "mr", 0))
-        assertFalse(LocalizedStrings.formatDate("2026-12-06", "mr").isBlank())
-        assertFalse(LocalizedStrings.formatTime("2026-12-06T06:15", "mr").isBlank())
+
+        val enTime = LocalizedStrings.formatTime("2026-12-06T06:15", "en")
+        assertTrue(enTime.contains("AM"))
+        val hiTime = LocalizedStrings.formatTime("2026-12-06T06:15", "hi")
+        assertTrue(hiTime.contains("०६") && hiTime.contains("पूर्वाह्न"))
+        val mrTime = LocalizedStrings.formatTime("2026-12-06T18:30", "mr")
+        assertTrue(mrTime.contains("०६") && mrTime.contains("म.उ."))
+
+        assertTrue(LocalizedStrings.formatDate("2026-12-06", "hi").contains("६"))
+        assertTrue(LocalizedStrings.formatDate("2026-12-06", "mr").contains("६"))
     }
 }

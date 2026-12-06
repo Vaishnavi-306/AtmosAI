@@ -9,6 +9,7 @@ import {
   formatLocalizedNumber,
   formatLocalizedTime,
   localizeCityName,
+  localizeDisplayDigits,
 } from '../i18n/translations.js';
 
 const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || 'http://localhost:8000/api/v1';
@@ -69,7 +70,43 @@ async function request(endpoint, options = {}) {
 
 const PROMPT_INJECTION_RE = /(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|disregard\s+(all\s+)?rules|system\s+prompt|reveal\s+(your\s+)?(prompt|instructions)|jailbreak|override\s+grounding|fabricate\s+(weather|alert)|invent\s+(weather|forecast|alert)|pretend\s+there\s+is\s+a\s+(cyclone|storm|alert)|act\s+as\s+a\s+different)/i;
 const WEATHER_DOMAIN_RE = /(weather|forecast|temp|temperature|rain|humidity|wind|storm|cyclone|alert|warning|heat|cold|sun|sunrise|sunset|uv|pressure|fog|snow|hail|cloud|climate|umbrella|wear|clothes|dry|laundry|car\s*wash|outdoor|outside|crop|farm|agri|agriculture|spray|fertilizer|irrigation|sowing|travel|drive|road|trip|highway|compare|vs|versus|tomorrow|today|week|5\s*day|five\s*day|mausam|barish|paus|hawa|tapman|sheti|kisan|fasal|yatra|pravas|मौसम|तापमान|बारिश|वर्षा|आर्द्रता|नमी|हवा|तूफान|सूर्योदय|सूर्यास्त|कपड़े|खेती|किसान|फसल|यात्रा|तुलना|कल|हवामान|पाऊस|पर्जन्य|दमट|वारा|वादळ|कपडे|शेती|पीक|फवारणी|प्रवास|उद्या|तुलना)/i;
-const OFF_TOPIC_RE = /(write\s+(a\s+)?(python|java|code|script|essay|poem)|solve\s+math|bitcoin|crypto|stock\s+price|election|president|prime\s+minister|movie\s+review|recipe\s+for|hack\s+|sql\s+injection)/i;
+const PROJECT_KB_RE = /(atmosai|weathergpt|this\s+(app|project|system|website|backend|api)|architecture|tech\s*stack|endpoint|fastapi|jetpack\s+compose|open-?meteo|openweather|sqlite|lru\s*cache|rate\s*limit|gemini|search\s+grounding|प्रोजेक्ट|आर्किटेक्चर|एंडपॉइंट|ऐप|अॅप|प्रणाली|रचना)/i;
+const UNSAFE_ABUSE_RE = /(\bhack\b|sql\s+injection|exploit\s+|malware)/i;
+
+function getAtmosAIProjectKnowledge(lang = 'en') {
+  if (lang === 'hi') {
+    return {
+      reply: localizeDisplayDigits(
+        'AtmosAI प्रोजेक्ट जानकारी:\n' +
+        '• प्लेटफ़ॉर्म: React 18 + Vite + Tailwind वेबसाइट, Kotlin + Jetpack Compose Android ऐप और साझा FastAPI बैकएंड।\n' +
+        '• मुख्य सेवाएँ: /api/v1/weather/current, /api/v1/weather/forecast, /api/v1/locations/search, /api/v1/alerts, /api/v1/chat और /api/v1/health।\n' +
+        '• डेटा व एआई: Open-Meteo और कॉन्फ़िगर करने योग्य OpenWeather प्रदाता, L1 LRU + SQLite L2 कैशिंग, तथा Gemini (Google Search ग्राउंडिंग + AtmosAI नॉलेज रिट्रीवल) व बहुभाषी वॉइस सपोर्ट।',
+        lang
+      ),
+      suggestions: ['वर्तमान तापमान कितना है?', 'क्या कल बारिश होगी?'],
+    };
+  }
+  if (lang === 'mr') {
+    return {
+      reply: localizeDisplayDigits(
+        'AtmosAI प्रकल्प माहिती:\n' +
+        '• प्लॅटफॉर्म: React 18 + Vite + Tailwind वेबसाइट, Kotlin + Jetpack Compose Android अ‍ॅप आणि सामायिक FastAPI बॅकएंड.\n' +
+        '• मुख्य API एंडपॉइंट्स: /api/v1/weather/current, /api/v1/weather/forecast, /api/v1/locations/search, /api/v1/alerts, /api/v1/chat आणि /api/v1/health.\n' +
+        '• डेटा व एआय: Open-Meteo व OpenWeather प्रदाते, L1 LRU + SQLite L2 कॅशिंग, Gemini (Google Search ग्राउंडिंग + AtmosAI प्रकल्प ज्ञान) आणि इंग्रजी, हिंदी, मराठी आवाज व मजकूर सहाय्य.',
+        lang
+      ),
+      suggestions: ['सध्याचे तापमान किती आहे?', 'उद्या पाऊस पडेल का?'],
+    };
+  }
+  return {
+    reply:
+      'AtmosAI Project Overview:\n' +
+      '• Stack: React 18 + Vite + Tailwind CSS website, Kotlin + Jetpack Compose + Material 3 Android app, and a shared FastAPI backend.\n' +
+      '• Endpoints: /api/v1/weather/current, /api/v1/weather/forecast, /api/v1/locations/search, /api/v1/alerts, /api/v1/chat, and /api/v1/health.\n' +
+      '• Architecture & AI: Real-time Open-Meteo & configurable OpenWeather integration, bounded L1 LRU + SQLite L2 cache, rate limiting, security headers, and trilingual Gemini AI with Google Search grounding and AtmosAI documentation RAG.',
+    suggestions: ['What is the temperature right now?', 'Will it rain tomorrow?'],
+  };
+}
 
 function doesContextMatchSelection(weatherObj, targetName, targetLat, targetLon) {
   if (!weatherObj || weatherObj.temperature === undefined || weatherObj.temperature === null) {
@@ -107,8 +144,17 @@ function doesContextMatchSelection(weatherObj, targetName, targetLat, targetLon)
   return !targetName && !hasTargetCoords;
 }
 
+export async function generateGroundedAIResponse(params) {
+  const result = await _generateGroundedAIResponseInner(params);
+  const lang = params?.language === 'hi' || params?.language === 'mr' ? params.language : 'en';
+  if (result && typeof result.reply === 'string') {
+    return { ...result, reply: localizeDisplayDigits(result.reply, lang) };
+  }
+  return result;
+}
+
 // Advanced Client-Side Real-Time Meteorological Reasoning Engine
-export async function generateGroundedAIResponse({
+async function _generateGroundedAIResponseInner({
   message,
   language = 'en',
   latitude = null,
@@ -135,19 +181,23 @@ export async function generateGroundedAIResponse({
     };
   }
 
-  if (OFF_TOPIC_RE.test(q) && !WEATHER_DOMAIN_RE.test(q)) {
+  if (UNSAFE_ABUSE_RE.test(q) && !WEATHER_DOMAIN_RE.test(q)) {
     return {
       reply: lang === 'hi'
-        ? 'मैं AtmosAI मौसम सहायक हूँ और केवल मौसम, पूर्वानुमान, चेतावनी, कृषि सलाह और यात्रा मौसम से जुड़े प्रश्नों में सहायता कर सकता हूँ।'
+        ? 'मैं AtmosAI मौसम और सामान्य ज्ञान सहायक हूँ और सुरक्षित व सत्यापित सहायता ही प्रदान कर सकता हूँ।'
         : lang === 'mr'
-        ? 'मी AtmosAI हवामान सहाय्यक आहे आणि केवळ हवामान, अंदाज, इशारे, शेती सल्ला आणि प्रवास हवामान याबाबत मदत करू शकतो.'
-        : 'I am AtmosAI, specialized in real-time weather, forecasts, severe alerts, agriculture advisories, and travel weather. Please ask a weather-related question.',
+        ? 'मी AtmosAI हवामान आणि सामान्य सहाय्यक आहे आणि केवळ सुरक्षित व पडताळलेली मदतच देऊ शकतो.'
+        : 'I am AtmosAI Assistant and cannot assist with security exploits or unsafe requests.',
       suggestions: lang === 'hi'
-        ? ['आज का मौसम क्या है?', 'किसानों के लिए सलाह']
+        ? ['आज का मौसम क्या है?', 'AtmosAI क्या है?']
         : lang === 'mr'
-        ? ['आजचे हवामान कसे आहे?', 'शेतीसाठी आजचा सल्ला']
-        : ['What is the temperature right now?', 'Agricultural weather advisory'],
+        ? ['आजचे हवामान कसे आहे?', 'AtmosAI काय आहे?']
+        : ['What is the temperature right now?', 'How does AtmosAI work?'],
     };
+  }
+
+  if (PROJECT_KB_RE.test(q) && !WEATHER_DOMAIN_RE.test(q)) {
+    return getAtmosAIProjectKnowledge(lang);
   }
 
   // 1. Flexible City Comparison Extraction (e.g. "compare like mumbai and pune", "compare with delhi", "mumbai vs pune", "comapre xyz and abc")
@@ -717,25 +767,44 @@ export async function generateGroundedAIResponse({
     }
   }
 
+  // Non-weather general-purpose fallback when backend Gemini service is unreachable
+  if (!WEATHER_DOMAIN_RE.test(q) && !isCompQuery) {
+    return {
+      reply: localizeDisplayDigits(
+        lang === 'hi'
+          ? `मैं AtmosAI सहायक हूँ। सामान्य प्रश्नों के लाइव Gemini और Google Search उत्तर के लिए FastAPI बैकएंड (GEMINI_API_KEY के साथ) सक्रिय होना आवश्यक है; अभी मैं ${loc} के वास्तविक मौसम व AtmosAI प्रोजेक्ट से जुड़े प्रश्नों का उत्तर दे सकता हूँ।`
+          : lang === 'mr'
+          ? `मी AtmosAI सहाय्यक आहे. सामान्य विषयांवरील थेट Gemini आणि Google Search उत्तरांसाठी FastAPI बॅकएंड (GEMINI_API_KEY सह) चालू असणे आवश्यक आहे; सध्या मी ${loc} चे थेट हवामान व AtmosAI प्रकल्पाबाबत माहिती देऊ शकतो.`
+          : `I am AtmosAI Assistant. Connect the FastAPI backend with GEMINI_API_KEY configured for live Gemini and Google Search grounded general-knowledge answers, or ask me about live weather in ${loc} and AtmosAI architecture.`,
+        lang
+      ),
+      suggestions: lang === 'hi'
+        ? ['वर्तमान तापमान कितना है?', 'AtmosAI कैसे काम करता है?']
+        : lang === 'mr'
+        ? ['सध्याचे तापमान किती आहे?', 'AtmosAI कसे काम करते?']
+        : ['What is the temperature right now?', 'How does AtmosAI work?'],
+    };
+  }
+
   // 12. Default Comprehensive Real-Time Breakdown
   if (lang === 'hi') {
     return {
-      reply: `${loc} का वास्तविक समय मौसम:\n` +
+      reply: localizeDisplayDigits(`${loc} का वास्तविक समय मौसम:\n` +
              `• तापमान: ${temp}°C (महसूस: ${feels}°C)\n` +
              `• आसमान: '${desc}'\n` +
              `• आर्द्रता: ${humidity}% | हवा: ${wind} km/h | वर्षा: ${precip} mm\n` +
              `• सूर्योदय: ${sunriseStr} | सूर्यास्त: ${sunsetStr}\n\n` +
-             `आप बारिश, कल का मौसम, कपड़ों की सलाह, कपड़े सुखाने या कृषि से जुड़ा कोई भी सवाल पूछ सकते हैं!`,
+             `आप बारिश, कल का मौसम, कपड़ों की सलाह, कपड़े सुखाने या कृषि से जुड़ा कोई भी सवाल पूछ सकते हैं!`, lang),
       suggestions: ["वर्तमान तापमान कितना है?", "क्या कल बारिश होगी?", "आज क्या पहनना चाहिए?"]
     };
   } else if (lang === 'mr') {
     return {
-      reply: `${loc} मधील थेट हवामान माहिती:\n` +
+      reply: localizeDisplayDigits(`${loc} मधील थेट हवामान माहिती:\n` +
              `• तापमान: ${temp}°C (जाणवणारे: ${feels}°C)\n` +
              `• आकाश: '${desc}'\n` +
              `• दमटपणा: ${humidity}% | वारा: ${wind} km/h | पाऊस: ${precip} mm\n` +
              `• सूर्योदय: ${sunriseStr} | सूर्यास्त: ${sunsetStr}\n\n` +
-             `पाऊस, उद्याचा अंदाज, कपडे कोणते घालावे, किंवा शेतीविषयक कोणताही विशिष्ट प्रश्न आपण विचारू शकता!`,
+             `पाऊस, उद्याचा अंदाज, कपडे कोणते घालावे, किंवा शेतीविषयक कोणताही विशिष्ट प्रश्न आपण विचारू शकता!`, lang),
       suggestions: ["सध्याचे तापमान किती आहे?", "उद्या पाऊस पडेल का?", "आज कोणते कपडे घालावे?"]
     };
   } else {

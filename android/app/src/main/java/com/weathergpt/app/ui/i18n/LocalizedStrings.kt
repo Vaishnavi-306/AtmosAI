@@ -64,6 +64,38 @@ object LocalizedStrings {
         else -> Locale.forLanguageTag("en-IN")
     }
 
+    private val devanagariDigits = charArrayOf('०', '१', '२', '३', '४', '५', '६', '७', '८', '९')
+
+    fun toDevanagariDigits(input: String): String {
+        val sb = StringBuilder(input.length)
+        for (ch in input) {
+            if (ch in '0'..'9') {
+                sb.append(devanagariDigits[ch - '0'])
+            } else {
+                sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    fun localizeDigitsAndMeridiem(input: String, lang: String): String {
+        return when (lang) {
+            "hi" -> toDevanagariDigits(
+                input
+                    .replace(Regex("(?i)\\bAM\\b"), "पूर्वाह्न")
+                    .replace(Regex("(?i)\\bPM\\b"), "अपराह्न")
+            )
+            "mr" -> toDevanagariDigits(
+                input
+                    .replace(Regex("(?i)\\bAM\\b"), "म.पू.")
+                    .replace(Regex("(?i)\\bPM\\b"), "म.उ.")
+            )
+            else -> input
+                .replace(Regex("(?i)\\bam\\b"), "AM")
+                .replace(Regex("(?i)\\bpm\\b"), "PM")
+        }
+    }
+
     fun formatNumber(value: Number?, lang: String, maxFractionDigits: Int = 1): String {
         if (value == null) return "--"
         val nf = NumberFormat.getNumberInstance(localeForLanguage(lang)).apply {
@@ -71,7 +103,8 @@ object LocalizedStrings {
             minimumFractionDigits = 0
             isGroupingUsed = false
         }
-        return nf.format(value)
+        val formatted = nf.format(value)
+        return if (lang == "hi" || lang == "mr") toDevanagariDigits(formatted) else formatted
     }
 
     private fun parseDateInput(raw: String?): Date? {
@@ -104,22 +137,22 @@ object LocalizedStrings {
 
     fun formatDate(raw: String?, lang: String, pattern: String = "EEE, d MMM"): String {
         if (raw.isNullOrBlank()) return ""
-        val parsed = parseDateInput(raw) ?: return raw
+        val parsed = parseDateInput(raw) ?: return localizeDigitsAndMeridiem(raw, lang)
         val locale = localeForLanguage(lang)
         val formatter = SimpleDateFormat(pattern, locale).apply {
             numberFormat = NumberFormat.getNumberInstance(locale)
         }
-        return formatter.format(parsed)
+        return localizeDigitsAndMeridiem(formatter.format(parsed), lang)
     }
 
     fun formatTime(raw: String?, lang: String, pattern: String = "hh:mm a"): String {
         if (raw.isNullOrBlank()) return "--:--"
-        val parsed = parseDateInput(raw) ?: return raw
+        val parsed = parseDateInput(raw) ?: return localizeDigitsAndMeridiem(raw, lang)
         val locale = localeForLanguage(lang)
         val formatter = SimpleDateFormat(pattern, locale).apply {
             numberFormat = NumberFormat.getNumberInstance(locale)
         }
-        return formatter.format(parsed)
+        return localizeDigitsAndMeridiem(formatter.format(parsed), lang)
     }
 
     fun localizeCity(name: String?, lang: String): String {
@@ -136,7 +169,7 @@ object LocalizedStrings {
         "hi" -> AppStrings(
             searchHint = "शहर या जिला खोजें...",
             hourlyForecast = "प्रति घंटा पूर्वानुमान",
-            dailyForecast = "7-दिवसीय पूर्वानुमान",
+            dailyForecast = "७-दिवसीय पूर्वानुमान",
             aiAssistant = "AtmosAI सहायक",
             compareCities = "शहरों की तुलना करें",
             feelsLike = "महसूस तापमान",

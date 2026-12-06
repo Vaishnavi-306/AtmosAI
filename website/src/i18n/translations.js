@@ -62,6 +62,32 @@ export function getLocale(lang = 'en') {
   return 'en-IN';
 }
 
+const DEVANAGARI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+
+export function toDevanagariDigits(text) {
+  return String(text).replace(/[0-9]/g, (d) => DEVANAGARI_DIGITS[Number(d)]);
+}
+
+export function localizeDisplayDigits(text, lang = 'en') {
+  if (text === null || text === undefined) return '';
+  const str = String(text);
+  if (lang !== 'hi' && lang !== 'mr') {
+    return str.replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
+  }
+  const amLabel = lang === 'hi' ? 'पूर्वाह्न' : 'म.पू.';
+  const pmLabel = lang === 'hi' ? 'अपराह्न' : 'म.उ.';
+  return str
+    .split(/(https?:\/\/\S+)/g)
+    .map((part) => {
+      if (part.startsWith('http://') || part.startsWith('https://')) return part;
+      const withPeriod = part
+        .replace(/\bAM\b/gi, amLabel)
+        .replace(/\bPM\b/gi, pmLabel);
+      return toDevanagariDigits(withPeriod);
+    })
+    .join('');
+}
+
 export function parseDateSafe(input) {
   if (!input) return null;
   if (input instanceof Date) {
@@ -94,30 +120,36 @@ export function formatLocalizedNumber(value, lang = 'en', options = {}) {
   const num = Number(value);
   if (Number.isNaN(num)) return String(value);
   try {
-    return new Intl.NumberFormat(getLocale(lang), options).format(num);
+    const intlLocale = lang === 'hi' ? 'hi-IN-u-nu-deva' : lang === 'mr' ? 'mr-IN-u-nu-deva' : 'en-IN';
+    const formatted = new Intl.NumberFormat(intlLocale, options).format(num);
+    return lang === 'hi' || lang === 'mr' ? toDevanagariDigits(formatted) : formatted;
   } catch {
-    return String(num);
+    return lang === 'hi' || lang === 'mr' ? toDevanagariDigits(num) : String(num);
   }
 }
 
 export function formatLocalizedDate(dateInput, lang = 'en', options = { weekday: 'short', month: 'short', day: 'numeric' }) {
   const d = parseDateSafe(dateInput);
-  if (!d) return dateInput ? String(dateInput) : '';
+  if (!d) return dateInput ? localizeDisplayDigits(dateInput, lang) : '';
   try {
-    return new Intl.DateTimeFormat(getLocale(lang), options).format(d);
+    const intlLocale = lang === 'hi' ? 'hi-IN-u-nu-deva' : lang === 'mr' ? 'mr-IN-u-nu-deva' : 'en-IN';
+    const formatted = new Intl.DateTimeFormat(intlLocale, options).format(d);
+    return lang === 'hi' || lang === 'mr' ? toDevanagariDigits(formatted) : formatted;
   } catch {
-    return String(dateInput);
+    return localizeDisplayDigits(dateInput, lang);
   }
 }
 
 export function formatLocalizedTime(timeInput, lang = 'en', options = { hour: '2-digit', minute: '2-digit', hour12: true }) {
   if (!timeInput) return '--:--';
   const d = parseDateSafe(timeInput);
-  if (!d) return String(timeInput);
+  if (!d) return localizeDisplayDigits(timeInput, lang);
   try {
-    return new Intl.DateTimeFormat(getLocale(lang), options).format(d);
+    const intlLocale = lang === 'hi' ? 'hi-IN-u-nu-deva' : lang === 'mr' ? 'mr-IN-u-nu-deva' : 'en-IN';
+    const formatted = new Intl.DateTimeFormat(intlLocale, options).format(d);
+    return localizeDisplayDigits(formatted, lang);
   } catch {
-    return String(timeInput);
+    return localizeDisplayDigits(timeInput, lang);
   }
 }
 
@@ -235,11 +267,11 @@ export const translations = {
     sunrise: "सूर्योदय",
     sunset: "सूर्यास्त",
     hourlyForecast: "प्रति घंटा पूर्वानुमान",
-    next24Hours: "अगले 24 घंटे",
-    sevenDayForecast: "7-दिवसीय मौसम पूर्वानुमान",
-    sevenDaysLabel: "7 दिन",
+    next24Hours: "अगले २४ घंटे",
+    sevenDayForecast: "७-दिवसीय मौसम पूर्वानुमान",
+    sevenDaysLabel: "७ दिन",
     dailyForecastTitle: "दैनिक मौसम पूर्वानुमान",
-    extendedForecastSub: "7-दिवसीय विस्तृत पूर्वानुमान",
+    extendedForecastSub: "७-दिवसीय विस्तृत पूर्वानुमान",
     nowBadge: "अभी",
     severeAlerts: "मौसम चेतावनी और अलर्ट",
     noAlerts: "इस क्षेत्र के लिए कोई गंभीर चेतावनी नहीं है।",
@@ -270,9 +302,9 @@ export const translations = {
     customCoordsInfo: "अपने क्षेत्र का सटीक मौसम देखने के लिए अक्षांश और देशांतर दर्ज करें।",
     locationNameOptional: "स्थान का नाम (वैकल्पिक)",
     locationNamePlaceholder: "उदा: मेरा खेत / गाँव",
-    latitudeLabel: "अक्षांश (-90 से 90)",
-    longitudeLabel: "देशांतर (-180 से 180)",
-    invalidCoordsError: "कृपया मान्य अक्षांश (-90 से 90) और देशांतर (-180 से 180) दर्ज करें।",
+    latitudeLabel: "अक्षांश (-९० से ९०)",
+    longitudeLabel: "देशांतर (-१८० से १८०)",
+    invalidCoordsError: "कृपया मान्य अक्षांश (-९० से ९०) और देशांतर (-१८० से १८०) दर्ज करें।",
     applyCoordsBtn: "निर्देशांक लागू करें और मौसम देखें",
     groundedInPrefix: "लाइव मौसम:",
     readyForQueries: "प्रश्नों के लिए तैयार",
@@ -281,7 +313,7 @@ export const translations = {
     readAloud: "सुनें",
     voiceInput: "वॉयस इनपुट",
     closeLabel: "बंद करें",
-    viewSevenDayForecast: "7-दिवसीय पूर्वानुमान देखें",
+    viewSevenDayForecast: "७-दिवसीय पूर्वानुमान देखें",
     precipProbTitle: "वर्षा की संभावना",
     skipToContent: "मुख्य सामग्री पर जाएं",
     toggleThemeDark: "डार्क मोड पर स्विच करें",
@@ -345,9 +377,9 @@ export const translations = {
     customCoordsInfo: "अचूक हवामान माहितीसाठी अक्षांश आणि रेखांश प्रविष्ट करा.",
     locationNameOptional: "स्थानाचे नाव (ऐच्छिक)",
     locationNamePlaceholder: "उदा: माझे शेत / गाव",
-    latitudeLabel: "अक्षांश (-90 ते 90)",
-    longitudeLabel: "रेखांश (-180 ते 180)",
-    invalidCoordsError: "कृपया वैध अक्षांश (-90 ते 90) आणि रेखांश (-180 ते 180) प्रविष्ट करा.",
+    latitudeLabel: "अक्षांश (-९० ते ९०)",
+    longitudeLabel: "रेखांश (-१८० ते १८०)",
+    invalidCoordsError: "कृपया वैध अक्षांश (-९० ते ९०) आणि रेखांश (-१८० ते १८०) प्रविष्ट करा.",
     applyCoordsBtn: "निर्देशांक लागू करा आणि हवामान पहा",
     groundedInPrefix: "थेट हवामान:",
     readyForQueries: "प्रश्नांसाठी तयार",

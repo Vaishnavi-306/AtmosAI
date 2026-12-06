@@ -8,7 +8,13 @@ Ready to be augmented or replaced with direct LLM calls in Phase 3.
 import re
 from typing import Any, Dict, Optional
 from backend.app.ai.base import AIAssistantService
+from backend.app.ai.knowledge_base import is_project_knowledge_query, retrieve_project_knowledge
 from backend.app.schemas.chat import ChatRequest, ChatResponse
+from backend.app.utils.localization import (
+    format_localized_date_str,
+    format_localized_time_str,
+    localize_digits_text,
+)
 
 _PROMPT_INJECTION_PATTERNS = re.compile(
     r"(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|"
@@ -101,6 +107,31 @@ class SafeAIAssistant(AIAssistantService):
                 suggestions=suggestions,
             )
 
+        # Project Knowledge Retrieval (AtmosAI architecture, features, stack, APIs)
+        if is_project_knowledge_query(query) and not any(
+            k in query for k in ["temperature", "rain", "humidity", "wind", "sunrise", "sunset", "forecast", "तापमान", "बारिश", "पाऊस"]
+        ):
+            chunks = retrieve_project_knowledge(request.message, top_k=3)
+            if chunks:
+                summary_points = "\n".join(f"• {c['title']}: {c['content']}" for c in chunks)
+                if lang == "hi":
+                    reply = f"AtmosAI प्रोजेक्ट जानकारी (प्रलेखन से प्राप्त):\n\n{summary_points}"
+                    suggestions = ["AtmosAI कौन-कौन से API उपयोग करता है?", "आज का तापमान क्या है?"]
+                elif lang == "mr":
+                    reply = f"AtmosAI प्रकल्प माहिती (दस्तऐवजातून प्राप्त):\n\n{summary_points}"
+                    suggestions = ["AtmosAI मधील प्रमुख वैशिष्ट्ये कोणती?", "सध्याचे तापमान किती आहे?"]
+                else:
+                    reply = f"AtmosAI Project Knowledge:\n\n{summary_points}"
+                    suggestions = ["What endpoints does AtmosAI expose?", "What is the temperature right now?"]
+
+                return ChatResponse(
+                    reply=localize_digits_text(reply, lang),
+                    language=lang,
+                    model="AtmosAI-ProjectRAG",
+                    grounded_facts={"project_sources": [f"{c['source']} ({c['title']})" for c in chunks]},
+                    suggestions=suggestions,
+                )
+
         # Handle City Comparison if available in context
         comparison = weather_context.get("comparison") if weather_context else None
         if comparison:
@@ -132,7 +163,7 @@ class SafeAIAssistant(AIAssistantService):
                 suggestions = ["Will it rain in either city?", "Show 5-day forecast comparison"]
 
             return ChatResponse(
-                reply=reply,
+                reply=localize_digits_text(reply, lang),
                 language=lang,
                 model="AtmosAI-GroundedCore (Safe)",
                 grounded_facts=comparison,
@@ -251,7 +282,9 @@ class SafeAIAssistant(AIAssistantService):
             if forecast_list:
                 lines = []
                 for d in forecast_list[:5]:
-                    lines.append(f"• {d['date']}: {d['desc']}, {d['temp_min']}°C – {d['temp_max']}°C (Rain: {d['pop'] or 0}%)")
+                    date_lbl = format_localized_date_str(d["date"], lang)
+                    rain_lbl = "वर्षा" if lang == "hi" else "पाऊस" if lang == "mr" else "Rain"
+                    lines.append(f"• {date_lbl}: {d['desc']}, {d['temp_min']}°C – {d['temp_max']}°C ({rain_lbl}: {d['pop'] or 0}%)")
                 summary_block = "\n".join(lines)
                 if lang == "hi":
                     reply = f"{loc_name} के लिए आगामी 5 दिनों का मौसम सारांश:\n{summary_block}"
@@ -461,16 +494,16 @@ class SafeAIAssistant(AIAssistantService):
                 suggestions = ["What is the temperature right now?", "Can I dry clothes outside?"]
 
         elif is_sun:
-            sr = weather_context.get("sunrise", "06:15")
-            ss = weather_context.get("sunset", "18:30")
+            sr = format_localized_time_str(weather_context.get("sunrise") or "06:15", lang)
+            ss = format_localized_time_str(weather_context.get("sunset") or "18:30", lang)
             if lang == "hi":
-                reply = f"{loc_name} में सूर्योदय लगभग {sr} और सूर्यास्त लगभग {ss} बजे होता है। दिन की कुल अवधि लगभग 11-12 घंटे है।"
+                reply = f"{loc_name} में सूर्योदय {sr} और सूर्यास्त {ss} बजे है। दिन की कुल अवधि लगभग 11-12 घंटे है।"
                 suggestions = ["वर्तमान तापमान कितना है?", "क्या कल बारिश होगी?"]
             elif lang == "mr":
-                reply = f"{loc_name} मध्ये सूर्योदय अंदाजे {sr} आणि सूर्यास्त अंदाजे {ss} वाजता होतो. दिवसाचा कालावधी सुमारे ११-१२ तास आहे."
+                reply = f"{loc_name} मध्ये सूर्योदय {sr} आणि सूर्यास्त {ss} वाजता आहे. दिवसाचा कालावधी सुमारे ११-१२ तास आहे."
                 suggestions = ["सध्याचे तापमान किती आहे?", "उद्या पाऊस पडेल का?"]
             else:
-                reply = f"Sun Schedule for {loc_name}: Sunrise is around {sr} and Sunset is around {ss}."
+                reply = f"Sun Schedule for {loc_name}: Sunrise is {sr} and Sunset is {ss}."
                 suggestions = ["What is the temperature right now?", "Will it rain tomorrow?"]
 
         elif is_rain:
@@ -494,7 +527,26 @@ class SafeAIAssistant(AIAssistantService):
                 suggestions = ["Hourly forecast for today", "Will it rain this evening?"]
 
         else:
-            if lang == "hi":
+            if not _WEATHER_DOMAIN_KEYWORDS.search(query):
+                if lang == "hi":
+                    reply = (
+                        f"मैं AtmosAI सहायक हूँ। अभी लाइव Gemini और Google Search ग्राउंडिंग के लिए GEMINI_API_KEY कॉन्फ़िगर नहीं है, "
+                        f"लेकिन मैं {loc_name} का वास्तविक समय मौसम ({temp}°C, '{desc}') और AtmosAI प्रोजेक्ट की जानकारी साझा कर सकता हूँ।"
+                    )
+                    suggestions = [f"{loc_name} का तापमान कितना है?", "AtmosAI कैसे काम करता है?", "कल बारिश होगी?"]
+                elif lang == "mr":
+                    reply = (
+                        f"मी AtmosAI सहाय्यक आहे. थेट Gemini आणि Google Search ग्राउंडिंगसाठी GEMINI_API_KEY सेट केलेली नाही, "
+                        f"परंतु मी {loc_name} चे थेट हवामान ({temp}°C, '{desc}') व AtmosAI प्रकल्पाची माहिती देऊ शकतो."
+                    )
+                    suggestions = [f"{loc_name} चे तापमान किती आहे?", "AtmosAI कसे काम करते?", "उद्या पाऊस पडेल का?"]
+                else:
+                    reply = (
+                        f"I am AtmosAI Assistant. Live Gemini & Google Search grounding is waiting for GEMINI_API_KEY in backend/.env, "
+                        f"while real-time weather in {loc_name} ({temp}°C, {desc}) and AtmosAI project knowledge retrieval are active."
+                    )
+                    suggestions = [f"What is the temperature in {loc_name}?", "How does AtmosAI work?", "5-day forecast"]
+            elif lang == "hi":
                 reply = (
                     f"{loc_name} में वर्तमान तापमान {temp}°C (महसूस {feels_like}°C) है। "
                     f"आसमान की स्थिति '{desc}' है। आर्द्रता {humidity}% और हवा {wind} किमी/घंटा की गति से चल रही है।"
@@ -514,7 +566,7 @@ class SafeAIAssistant(AIAssistantService):
                 suggestions = ["Agricultural advisory", "Travel conditions", "5-day forecast"]
 
         return ChatResponse(
-            reply=reply,
+            reply=localize_digits_text(reply, lang),
             language=lang,
             model="AtmosAI-GroundedCore (Safe)",
             grounded_facts={

@@ -232,3 +232,105 @@ async def test_chat_unavailable_city_returns_safe_message(client, monkeypatch):
     assert "UnknownTown" in reply
     assert "unavailable" in reply.lower()
     assert "Ahmedabad" not in reply
+
+
+async def test_chat_atmosai_project_knowledge_retrieval(client):
+    for lang, msg in [
+        ("en", "How does AtmosAI architecture and caching work?"),
+        ("hi", "AtmosAI प्रोजेक्ट और कैश कैसे काम करता है?"),
+        ("mr", "AtmosAI प्रकल्प आणि API बद्दल माहिती द्या"),
+    ]:
+        resp = await client.post("/api/v1/chat", json={"message": msg, "language": lang})
+        assert resp.status_code == 200
+        body = resp.json()["data"]
+        assert body["language"] == lang
+        assert body["model"] == "AtmosAI-ProjectRAG"
+        assert body["grounded_facts"] and body["grounded_facts"]["project_sources"]
+        assert "FastAPI" in body["reply"] or "AtmosAI" in body["reply"]
+
+
+async def test_gemini_assistant_search_grounding_and_project_rag(client, monkeypatch):
+    from unittest.mock import AsyncMock, MagicMock
+    import httpx
+    from backend.app.config import settings
+    from backend.app.services.chat_service import chat_service
+
+    mock_http = AsyncMock(spec=httpx.AsyncClient)
+    captured = {}
+
+    async def fake_post(url, json=None, headers=None, timeout=None):
+        captured["url"] = url
+        captured["json"] = json
+        captured["headers"] = headers
+        resp = MagicMock(spec=httpx.Response)
+        resp.status_code = 200
+        resp.json.return_value = {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {
+                                "text": "AtmosAI uses FastAPI and Open-Meteo for live forecasting, and Barometers measure air pressure."
+                            }
+                        ]
+                    },
+                    "groundingMetadata": {
+                        "webSearchQueries": ["who invented barometer"],
+                        "groundingChunks": [
+                            {"web": {"title": "Barometer History", "uri": "https://example.org/barometer"}}
+                        ],
+                    },
+                }
+            ]
+        }
+        return resp
+
+    mock_http.post.side_effect = fake_post
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test_gemini_key_12345")
+    monkeypatch.setattr(chat_service.gemini_assistant, "_external_client", mock_http)
+
+    resp = await client.post(
+        "/api/v1/chat",
+        json={
+            "message": "Who invented the barometer and what tech stack does AtmosAI use?",
+            "language": "en",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert "Barometers measure air pressure" in data["reply"]
+    assert "Search Grounded" in data["model"]
+    assert data["grounded_facts"]["search_sources"][0]["uri"] == "https://example.org/barometer"
+    assert data["grounded_facts"]["project_sources"]
+    assert captured["headers"]["x-goog-api-key"] == "test_gemini_key_12345"
+    assert "test_gemini_key_12345" not in captured["url"]
+    assert captured["json"]["tools"]
+
+    # Also verify graceful fallback to SafeAIAssistant if Gemini fails without leaking key
+    mock_http.post.side_effect = RuntimeError("upstream failed key=test_gemini_key_12345")
+    fallback_resp = await client.post(
+        "/api/v1/chat",
+        json={"message": "What are the AtmosAI endpoints?", "language": "hi"},
+    )
+    assert fallback_resp.status_code == 200
+    assert fallback_resp.json()["data"]["model"] == "AtmosAI-ProjectRAG"
+    assert "test_gemini_key_12345" not in fallback_resp.json()["data"]["reply"]
+
+
+async def test_sunrise_sunset_and_digits_localization_in_ai(client, monkeypatch):
+    mock = MockWeatherProviderForChat()
+    monkeypatch.setattr(weather_service, "provider", mock)
+    monkeypatch.setattr(location_service, "provider", mock)
+
+    en_res = await client.post("/api/v1/chat", json={"message": "Sunrise and sunset time?", "language": "en", "location_name": "Pune"})
+    assert "AM" in en_res.json()["data"]["reply"] and "PM" in en_res.json()["data"]["reply"]
+
+    hi_res = await client.post("/api/v1/chat", json={"message": "सूर्योदय और सूर्यास्त कब है?", "language": "hi", "location_name": "Pune"})
+    hi_reply = hi_res.json()["data"]["reply"]
+    assert "पूर्वाह्न" in hi_reply and "अपराह्न" in hi_reply
+    assert "०६" in hi_reply
+
+    mr_res = await client.post("/api/v1/chat", json={"message": "सूर्योदय आणि सूर्यास्ताची वेळ?", "language": "mr", "location_name": "Pune"})
+    mr_reply = mr_res.json()["data"]["reply"]
+    assert "म.पू." in mr_reply and "म.उ." in mr_reply
+    assert "०६" in mr_reply
