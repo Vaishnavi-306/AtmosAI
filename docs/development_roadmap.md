@@ -1,7 +1,7 @@
-# Development Roadmap: WeatherGPT
+# Development Roadmap: AtmosAI
 
 **SIH Problem Statement ID**: SIH26068  
-**Project Title**: WeatherGPT: AI-Powered Multilingual Weather Forecasting and Alert Assistant  
+**Project Title**: AtmosAI: AI-Powered Multilingual Weather Forecasting and Alert Assistant  
 
 ---
 
@@ -82,7 +82,7 @@ flowchart TD
 - [ ] Initialize React + Vite project with Tailwind CSS.
 - [ ] Implement weather dashboard (current conditions, hourly scrubber, 7-day forecast cards).
 - [ ] Implement location search with auto-suggest and geolocation support.
-- [ ] Build interactive WeatherGPT chat drawer/widget with conversation history.
+- [x] Build interactive AtmosAI chat drawer/widget with conversation history.
 - [ ] Integrate Web Speech API for voice queries and Text-to-Speech audio output.
 - [ ] Build UI language switcher (`en`, `hi`, `mr`) with reactive UI string updates.
 - [ ] Add client-side caching (localStorage / IndexedDB) for offline viewing.

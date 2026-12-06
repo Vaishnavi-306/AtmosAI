@@ -1,4 +1,4 @@
-# System Architecture: WeatherGPT
+# System Architecture: AtmosAI
 
 **SIH Problem Statement ID**: SIH26068  
 **Document Status**: Architectural Specification  
@@ -146,15 +146,12 @@ Return Structured JSON Response (Text Answer + Raw Weather Payload + Audio Metad
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/v1/health` | Service health status and uptime |
-| `GET` | `/api/v1/weather/current` | Real-time weather for `lat`, `lon` or `location` query |
-| `GET` | `/api/v1/weather/hourly` | 24-48 hour hourly forecast data |
-| `GET` | `/api/v1/weather/daily` | 7-14 day extended daily forecast |
-| `GET` | `/api/v1/weather/alerts` | Active severe weather alerts and advisories |
-| `GET` | `/api/v1/locations/search` | Search locations by name (with multilingual support) |
-| `POST` | `/api/v1/assistant/chat` | Conversational query endpoint (text/multilingual) |
-| `GET` | `/api/v1/advisories/agriculture` | Agriculture-specific weather advisory for a location |
-| `GET` | `/api/v1/advisories/travel` | Travel-specific route/destination weather advisory |
+| `GET` | `/api/v1/health` | Service health status, provider status, and cache metrics |
+| `GET` | `/api/v1/weather/current` | Real-time weather for `latitude`/`longitude` or `city` query |
+| `GET` | `/api/v1/weather/forecast` | 24-48 hour hourly breakdown and 1-14 day daily forecast |
+| `GET` | `/api/v1/alerts` | Active severe weather alerts and safety advisories |
+| `GET` | `/api/v1/locations/search` | Search locations by name (`q`, `count`, `language`) |
+| `POST` | `/api/v1/chat` | Grounded multilingual conversational weather assistant |
 
 ---
 

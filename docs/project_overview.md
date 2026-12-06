@@ -1,8 +1,7 @@
-# Project Overview: WeatherGPT
+# Project Overview: AtmosAI
 
 **SIH Problem Statement ID**: SIH26068  
-**Project Title**: WeatherGPT: AI-Powered Multilingual Weather Forecasting and Alert Assistant  
-**Repository**: [https://github.com/Narendra-104/WeatherGPT.git](https://github.com/Narendra-104/WeatherGPT.git)
+**Project Title**: AtmosAI: AI-Powered Multilingual Weather Forecasting and Alert Assistant  
 
 ---
 
@@ -14,13 +13,13 @@ Weather unpredictability significantly impacts public safety, agricultural produ
 - **Generic Information vs. Actionable Intelligence**: Traditional apps state *what* the temperature or rain probability is, but fail to explain *what the user should do*—such as whether a farmer should irrigate their crop today or if a traveler should postpone a mountain highway journey.
 - **Disconnected Alert Systems**: Official disaster warnings often reach citizens through fragmented channels, lacking clear, plain-language directives on immediate protective actions.
 
-**WeatherGPT** bridges these gaps by transforming raw meteorological streams into conversational, grounded, multilingual intelligence.
+**AtmosAI** bridges these gaps by transforming raw meteorological streams into conversational, grounded, multilingual intelligence.
 
 ---
 
 ## 2. Core Objectives
 
-WeatherGPT is designed as an end-to-end multi-platform solution serving both web and native mobile users through a centralized, high-performance backend:
+AtmosAI is designed as an end-to-end multi-platform solution serving both web and native mobile users through a centralized, high-performance backend:
 
 1. **Precision Meteorological Insights**: Real-time access to current observations, 24-48 hour hourly forecasts, and 7-14 day extended forecasts powered by real-time meteorological services.
 2. **Context-Grounded Conversational AI**: A natural language assistant that translates intricate atmospheric data into actionable advice while strictly preventing hallucination.
@@ -36,7 +35,7 @@ WeatherGPT is designed as an end-to-end multi-platform solution serving both web
 
 ## 3. Target Audience & Stakeholders
 
-| User Segment | Primary Needs & Use Cases | WeatherGPT Solution |
+| User Segment | Primary Needs & Use Cases | AtmosAI Solution |
 |---|---|---|
 | **Farmers & Agricultural Workers** | Crop protection, spraying windows, monsoon timing, irrigation management | Multilingual voice assistance, farm-specific advisories, rain onset predictions |
 | **Commuters & Long-Distance Travelers** | Highway safety, storm visibility, train/flight delays, attire guidance | Travel advisory module, severe weather notifications, route forecasts |
@@ -48,7 +47,7 @@ WeatherGPT is designed as an end-to-end multi-platform solution serving both web
 ## 4. Key Architectural & Ethical Principles
 
 ### Grounded AI (Zero-Hallucination Mandate)
-A core tenet of WeatherGPT is that **the AI model must never fabricate or extrapolate weather facts**. The assistant operates strictly via **Retrieval-Augmented Generation (RAG)**:
+A core tenet of AtmosAI is that **the AI model must never fabricate or extrapolate weather facts**. The assistant operates strictly via **Retrieval-Augmented Generation (RAG)**:
 - Live, verified weather JSON is retrieved from the meteorological provider.
 - Official alert bulletins are gathered from verified authorities.
 - The AI synthesizes user answers exclusively from the injected weather context.

@@ -19,17 +19,17 @@ import {
 export default function App() {
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem('weathergpt_theme') || 'dark';
+      return localStorage.getItem('atmosai_theme') || localStorage.getItem('weathergpt_theme') || 'dark';
     } catch {
       return 'dark';
     }
   });
 
   const [activeView, setActiveView] = useState('home'); // 'home' | 'forecast'
-  const [language, setLanguage] = useState(() => localStorage.getItem('weathergpt_lang') || 'en');
+  const [language, setLanguage] = useState(() => localStorage.getItem('atmosai_lang') || localStorage.getItem('weathergpt_lang') || 'en');
   const [currentCity, setCurrentCity] = useState(() => {
     try {
-      const saved = localStorage.getItem('weathergpt_city');
+      const saved = localStorage.getItem('atmosai_city') || localStorage.getItem('weathergpt_city');
       return saved ? JSON.parse(saved) : { name: 'Pune', latitude: 18.5204, longitude: 73.8567 };
     } catch {
       return { name: 'Pune', latitude: 18.5204, longitude: 73.8567 };
@@ -55,13 +55,15 @@ export default function App() {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     setTheme(nextTheme);
     try {
-      localStorage.setItem('weathergpt_theme', nextTheme);
+      localStorage.setItem('atmosai_theme', nextTheme);
     } catch {}
   };
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
-    localStorage.setItem('weathergpt_lang', newLang);
+    try {
+      localStorage.setItem('atmosai_lang', newLang);
+    } catch {}
   };
 
   const fetchWeatherData = async (targetCity = currentCity) => {
@@ -137,7 +139,7 @@ export default function App() {
   const handleSelectCity = (city) => {
     setCurrentCity(city);
     try {
-      localStorage.setItem('weathergpt_city', JSON.stringify(city));
+      localStorage.setItem('atmosai_city', JSON.stringify(city));
     } catch {
       // Ignore storage errors
     }
@@ -147,6 +149,13 @@ export default function App() {
     <div className={`min-h-screen relative flex flex-col justify-between selection:bg-sky-500 selection:text-white transition-colors duration-500 overflow-x-hidden ${
       isDark ? 'bg-slate-950 text-slate-100' : 'bg-gradient-to-b from-sky-100 via-sky-50 to-white text-slate-900'
     }`}>
+      {/* Skip to main content link for keyboard/screen-reader accessibility */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-sky-600 focus:text-white focus:font-bold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       {/* Animated Weather Background (Clouds & Rain Particles) */}
       <WeatherBackground theme={theme} weatherCode={weather?.weather_code} />
 
@@ -168,11 +177,11 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-8 space-y-6">
+      <main id="main-content" className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-8 space-y-6">
         
         {/* Loading Spinner */}
         {isLoading && (
-          <div className="py-24 flex flex-col items-center justify-center gap-3">
+          <div role="status" aria-live="polite" className="py-24 flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-10 h-10 text-sky-500 animate-spin" />
             <p className={`text-sm font-medium animate-pulse ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {t.loadingWeather}
@@ -182,7 +191,7 @@ export default function App() {
 
         {/* Error State */}
         {!isLoading && error && (
-          <div className={`border rounded-3xl p-8 text-center max-w-md mx-auto space-y-4 ${
+          <div role="alert" className={`border rounded-3xl p-8 text-center max-w-md mx-auto space-y-4 ${
             isDark ? 'bg-rose-950/40 border-rose-800/60' : 'bg-rose-50 border-rose-200'
           }`}>
             <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
@@ -265,7 +274,7 @@ export default function App() {
       }`}>
         <p>{t.poweredBy}</p>
         <p className="mt-1 font-medium">
-          WeatherGPT — AI-Powered Multilingual Weather & Alert Assistant
+          AtmosAI — AI-Powered Multilingual Weather & Alert Assistant
         </p>
       </footer>
 
@@ -299,7 +308,7 @@ export default function App() {
       />
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-xl border-t px-2 py-1.5 flex items-center justify-around shadow-2xl safe-area-bottom transition-all duration-300 ${
+      <nav aria-label="Mobile navigation" className={`md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-xl border-t px-2 py-1.5 flex items-center justify-around shadow-2xl safe-area-bottom transition-all duration-300 ${
         isDark ? 'bg-slate-950/90 border-slate-800/80 text-slate-400' : 'bg-white/90 border-sky-200/80 text-slate-600'
       }`}>
         {/* Home Tab */}
@@ -308,13 +317,15 @@ export default function App() {
             setActiveView('home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] ${
+          aria-current={activeView === 'home' ? 'page' : undefined}
+          aria-label="Home weather view"
+          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] min-h-[44px] ${
             activeView === 'home'
               ? 'text-sky-500 font-bold scale-105'
               : isDark ? 'hover:text-slate-200' : 'hover:text-slate-900'
           }`}
         >
-          <Home className="w-5 h-5" />
+          <Home className="w-5 h-5" aria-hidden="true" />
           <span className="text-[10px] mt-0.5">
             {language === 'hi' ? 'होम' : language === 'mr' ? 'मुख्य' : 'Home'}
           </span>
@@ -326,7 +337,9 @@ export default function App() {
             setActiveView('forecast');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] ${
+          aria-current={activeView === 'forecast' ? 'page' : undefined}
+          aria-label="7-Day forecast view"
+          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] min-h-[44px] ${
             activeView === 'forecast'
               ? 'text-sky-500 font-bold scale-105'
               : isDark ? 'hover:text-slate-200' : 'hover:text-slate-900'

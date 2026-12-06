@@ -13,14 +13,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # App Settings
     APP_ENV: str = "development"
-    APP_NAME: str = "WeatherGPT Backend"
+    APP_NAME: str = "AtmosAI Backend"
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
-    DEBUG: bool = True
+    DEBUG: bool = False
     VERSION: str = "1.0.0"
 
     # CORS Settings
-    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,https://weathergpt-ai-vert.vercel.app"
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173"
 
     @property
     def cors_origins(self) -> List[str]:
@@ -44,7 +44,11 @@ class Settings(BaseSettings):
 
     # Common Weather Engine Settings
     WEATHER_CACHE_TTL_SECONDS: int = 900  # 15 minutes default
+    CACHE_MAX_ENTRIES: int = 1024
+    CACHE_SQLITE_ENABLED: bool = True
+    CACHE_DB_PATH: str = "./atmosai_cache.db"
     HTTP_TIMEOUT_SECONDS: float = 10.0
+    RATE_LIMIT_PER_MINUTE: int = 120
 
     # AI Model Settings (Safe fallback if key is absent)
     AI_PROVIDER: str = "mock"
@@ -57,7 +61,7 @@ class Settings(BaseSettings):
     SUPPORTED_LANGUAGES: List[str] = ["en", "hi", "mr"]
 
     # Database
-    DATABASE_URL: str = "sqlite:///./weathergpt.db"
+    DATABASE_URL: str = "sqlite:///./atmosai.db"
 
     @property
     def normalized_weather_provider(self) -> str:

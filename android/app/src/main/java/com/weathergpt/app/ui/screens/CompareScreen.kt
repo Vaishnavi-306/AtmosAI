@@ -6,7 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -96,7 +96,7 @@ fun CompareScreen(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Blue80)
         ) {
-            Icon(Icons.Default.CompareArrows, contentDescription = null, tint = DarkBackground)
+            Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = null, tint = DarkBackground)
             Spacer(modifier = Modifier.width(8.dp))
             Text("Compare Real-Time Weather", color = DarkBackground, fontWeight = FontWeight.Bold)
         }
@@ -142,18 +142,18 @@ fun ComparisonTable(w1: CurrentWeather, w2: CurrentWeather) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Metric", fontWeight = FontWeight.Bold, color = TextSecondary, modifier = Modifier.weight(1.2f))
-                Text(w1.location.name, fontWeight = FontWeight.Bold, color = Blue80, modifier = Modifier.weight(1f))
-                Text(w2.location.name, fontWeight = FontWeight.Bold, color = Cyan80, modifier = Modifier.weight(1f))
+                Text(w1.locationName ?: "City 1", fontWeight = FontWeight.Bold, color = Blue80, modifier = Modifier.weight(1f))
+                Text(w2.locationName ?: "City 2", fontWeight = FontWeight.Bold, color = Cyan80, modifier = Modifier.weight(1f))
             }
-            Divider(color = DarkSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
+            HorizontalDivider(color = DarkSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
 
             ComparisonRow("Temperature", "${w1.temperatureC.toInt()}°C", "${w2.temperatureC.toInt()}°C")
             ComparisonRow("Feels Like", "${w1.feelsLikeC.toInt()}°C", "${w2.feelsLikeC.toInt()}°C")
             ComparisonRow("Condition", w1.weatherDescription, w2.weatherDescription)
-            ComparisonRow("Humidity", "${w1.humidityPercent}%", "${w2.humidityPercent}%")
-            ComparisonRow("Wind", "${w1.windSpeedKmh} km/h", "${w2.windSpeedKmh} km/h")
+            ComparisonRow("Humidity", "${w1.humidityPercent?.toInt() ?: "--"}%", "${w2.humidityPercent?.toInt() ?: "--"}%")
+            ComparisonRow("Wind", "${w1.windSpeedKmh ?: "--"} km/h", "${w2.windSpeedKmh ?: "--"} km/h")
             ComparisonRow("Pressure", "${w1.pressureHpa?.toInt() ?: "--"} hPa", "${w2.pressureHpa?.toInt() ?: "--"} hPa")
-            ComparisonRow("Precipitation", "${w1.precipitationMm} mm", "${w2.precipitationMm} mm")
+            ComparisonRow("Precipitation", "${w1.precipitationMm ?: 0.0} mm", "${w2.precipitationMm ?: 0.0} mm")
         }
     }
 }

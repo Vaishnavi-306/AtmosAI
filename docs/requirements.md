@@ -1,4 +1,4 @@
-# Requirements Specification: WeatherGPT
+# Requirements Specification: AtmosAI
 
 **SIH Problem Statement ID**: SIH26068  
 **Document Status**: Baseline Specification  

@@ -101,17 +101,19 @@ export default function Header({
         {/* Mobile Header Row (< md) */}
         <div className="flex md:hidden items-center justify-between py-3 gap-2">
           {/* Brand */}
-          <div 
-            className="flex items-center gap-2 cursor-pointer shrink-0" 
+          <button
+            type="button"
+            className="flex items-center gap-2 cursor-pointer shrink-0 text-left focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-xl p-0.5"
+            aria-label="AtmosAI Home"
             onClick={() => onSelectView ? onSelectView('home') : onSelectCity({ name: currentCity?.name || 'Pune', latitude: currentCity?.latitude || 18.5204, longitude: currentCity?.longitude || 73.8567 })}
           >
             <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 text-white">
-              <CloudSun className="w-5 h-5 animate-pulse" />
+              <CloudSun className="w-5 h-5 animate-pulse" aria-hidden="true" />
             </div>
             <span className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
-              WeatherGPT
+              AtmosAI
             </span>
-          </div>
+          </button>
 
           {/* Location Chip Button (Opens Location Modal) */}
           <button
@@ -198,6 +200,7 @@ export default function Header({
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t.searchPlaceholder}
+              aria-label={t.searchPlaceholder}
               className={`w-full text-sm rounded-xl pl-10 pr-10 py-2 border focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all ${
                 isDark
                   ? 'bg-slate-800/90 border-slate-700/80 text-slate-100 placeholder:text-slate-500'
@@ -264,17 +267,19 @@ export default function Header({
         <div className="hidden md:flex h-20 items-center justify-between gap-4">
           
           {/* Brand */}
-          <div
-            className="flex items-center gap-3 cursor-pointer shrink-0"
+          <button
+            type="button"
+            className="flex items-center gap-3 cursor-pointer shrink-0 text-left focus:outline-none focus:ring-2 focus:ring-sky-500 rounded-2xl p-0.5"
+            aria-label="AtmosAI Home"
             onClick={() => onSelectView ? onSelectView('home') : onSelectCity({ name: currentCity?.name || 'Pune', latitude: currentCity?.latitude || 18.5204, longitude: currentCity?.longitude || 73.8567 })}
           >
             <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white">
-              <CloudSun className="w-6 h-6 animate-pulse" />
+              <CloudSun className="w-6 h-6 animate-pulse" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
-                  WeatherGPT
+                  AtmosAI
                 </span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-500 border border-sky-500/30">
                   AI
@@ -284,7 +289,7 @@ export default function Header({
                 {t.tagline}
               </p>
             </div>
-          </div>
+          </button>
 
           {/* View Switcher Tabs (Desktop) */}
           {onSelectView && (
@@ -328,6 +333,7 @@ export default function Header({
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={t.searchPlaceholder}
+                aria-label={t.searchPlaceholder}
                 className={`w-full text-sm rounded-xl pl-10 pr-10 py-2.5 border focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all ${
                   isDark
                     ? 'bg-slate-800/80 hover:bg-slate-800 text-slate-100 placeholder:text-slate-500 border-slate-700/80'

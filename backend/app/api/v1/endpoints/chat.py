@@ -12,7 +12,7 @@ router = APIRouter(tags=["AI Assistant"])
     "/chat",
     response_model=APIResponse[ChatResponse],
     status_code=status.HTTP_200_OK,
-    summary="Ask WeatherGPT Conversational Assistant",
+    summary="Ask AtmosAI Conversational Assistant",
 )
 async def chat(request: ChatRequest):
     """Conversational endpoint grounded strictly in real weather observations.

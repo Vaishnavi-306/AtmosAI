@@ -24,7 +24,7 @@ async def get_health():
 
     return APIResponse(
         success=True,
-        message="WeatherGPT backend service is operating normally",
+        message="AtmosAI backend service is operating normally",
         data={
             "status": "healthy",
             "version": settings.VERSION,

@@ -1,13 +1,13 @@
-# WeatherGPT Backend (FastAPI)
+# AtmosAI Backend (FastAPI)
 
-Shared high-performance Python FastAPI backend for **WeatherGPT (SIH26068)**.
+Shared high-performance Python FastAPI backend for **AtmosAI (SIH26068)**.
 Serves real-time weather observations, multi-day forecasts, geocoding, severe weather warnings, and context-grounded multilingual conversational AI for both the responsive web application and native Android mobile application.
 
 ---
 
 ## ⛅ Supported Meteorological Providers
 
-WeatherGPT supports hot-swappable meteorological providers via an extensible adapter pattern:
+AtmosAI supports hot-swappable meteorological providers via an extensible adapter pattern:
 
 1. **Open-Meteo (`WEATHER_PROVIDER=open_meteo`)**:
    - Default provider.

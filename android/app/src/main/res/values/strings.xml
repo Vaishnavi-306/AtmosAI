@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">WeatherGPT</string>
+    <string name="app_name">AtmosAI</string>
     <string name="search_hint">Search city or district...</string>
     <string name="current_weather">Current Weather</string>
     <string name="hourly_forecast">Hourly Forecast</string>

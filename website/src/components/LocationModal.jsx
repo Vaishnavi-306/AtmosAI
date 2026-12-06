@@ -61,6 +61,16 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
   const [customLat, setCustomLat] = useState('');
   const [customLon, setCustomLon] = useState('');
   const [customName, setCustomName] = useState('');
+  const [coordError, setCoordError] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   const isDark = theme === 'dark';
   const t = translations[language] || translations.en;
@@ -106,9 +116,10 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
     const lat = parseFloat(customLat);
     const lon = parseFloat(customLon);
     if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      alert("Please enter valid latitude (-90 to 90) and longitude (-180 to 180).");
+      setCoordError("Please enter valid latitude (-90 to 90) and longitude (-180 to 180).");
       return;
     }
+    setCoordError(null);
     onSelectCity({
       name: customName.trim() || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`,
       latitude: lat,
@@ -122,7 +133,13 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fadeIn">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="location-modal-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fadeIn"
+    >
       <div 
         className={`border rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden transition-all duration-300 ${
           isDark ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-sky-200 text-slate-800'
@@ -140,7 +157,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h2 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <h2 id="location-modal-title" className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {language === 'hi' ? 'स्थान चुनें' : language === 'mr' ? 'स्थान निवडा' : 'Select Location'}
               </h2>
               <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -150,11 +167,12 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
           </div>
           <button 
             onClick={onClose}
+            aria-label="Close location selector"
             className={`p-2 rounded-xl transition-colors ${
               isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-sky-100'
             }`}
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -286,9 +304,16 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                 <span>Enter exact geographic decimal coordinates for custom micro-climate weather data.</span>
               </div>
 
+              {coordError && (
+                <p role="alert" className="text-xs text-rose-400 bg-rose-950/40 border border-rose-800 p-3 rounded-xl">
+                  {coordError}
+                </p>
+              )}
+
               <div>
-                <label className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Location Name (Optional)</label>
+                <label htmlFor="custom-loc-name" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Location Name (Optional)</label>
                 <input
+                  id="custom-loc-name"
                   type="text"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
@@ -301,8 +326,9 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Latitude (-90 to 90)</label>
+                  <label htmlFor="custom-lat" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Latitude (-90 to 90)</label>
                   <input
+                    id="custom-lat"
                     type="number"
                     step="any"
                     required
@@ -315,8 +341,9 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                   />
                 </div>
                 <div>
-                  <label className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Longitude (-180 to 180)</label>
+                  <label htmlFor="custom-lon" className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Longitude (-180 to 180)</label>
                   <input
+                    id="custom-lon"
                     type="number"
                     step="any"
                     required

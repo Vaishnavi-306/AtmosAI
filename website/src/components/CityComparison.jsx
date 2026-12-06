@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Scale, ArrowRight, Loader2, Thermometer, Droplets, Wind, CloudRain } from 'lucide-react';
 import { api } from '../api/client';
 import { translations } from '../i18n/translations';
@@ -13,6 +13,15 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
   const [weatherB, setWeatherB] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   const handleCompare = async () => {
     if (!cityA.trim() || !cityB.trim()) return;
@@ -37,29 +46,43 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
-      <div className={`rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative overflow-hidden border ${
-        isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-sky-200 text-slate-800'
-      }`}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="compare-modal-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative overflow-hidden border ${
+          isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-sky-200 text-slate-800'
+        }`}
+      >
         
         {/* Header */}
         <div className={`flex items-center justify-between pb-4 border-b ${isDark ? 'border-slate-800' : 'border-sky-100'}`}>
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-xl">
-              <Scale className="w-5 h-5" />
+              <Scale className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h2 className="text-lg font-bold">{t.compareCities}</h2>
+            <h2 id="compare-modal-title" className="text-lg font-bold">{t.compareCities}</h2>
           </div>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-sky-500 rounded-xl">
-            <X className="w-5 h-5" />
+          <button
+            onClick={onClose}
+            aria-label="Close city comparison"
+            className="p-2 text-slate-400 hover:text-sky-500 rounded-xl"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
           <div>
-            <label className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityA}</label>
+            <label htmlFor="compare-city-a" className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityA}</label>
             <input
+              id="compare-city-a"
               type="text"
               value={cityA}
               onChange={(e) => setCityA(e.target.value)}
@@ -69,8 +92,9 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
             />
           </div>
           <div>
-            <label className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityB}</label>
+            <label htmlFor="compare-city-b" className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityB}</label>
             <input
+              id="compare-city-b"
               type="text"
               value={cityB}
               onChange={(e) => setCityB(e.target.value)}
@@ -117,7 +141,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
                 <div className={`space-y-1.5 text-xs pt-2 border-t ${isDark ? 'border-slate-700/50 text-slate-300' : 'border-sky-200 text-slate-600'}`}>
                   <div className="flex justify-between">
                     <span>{t.feelsLike}:</span>
-                    <span className="font-semibold">{Math.round(item.apparent_temperature)}°C</span>
+                    <span className="font-semibold">{Math.round(item.apparent_temperature ?? item.temperature)}°C</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t.humidity}:</span>

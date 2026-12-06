@@ -132,8 +132,12 @@ class OpenWeatherProvider(WeatherProvider):
         except (RateLimitExceededError, LocationNotFoundError, InvalidParameterError, WeatherProviderError):
             raise
         except Exception as e:
-            logger.error(f"Unexpected error in OpenWeather request: {str(e)}")
-            raise WeatherProviderError(f"Unexpected provider error: {str(e)}")
+            err_msg = str(e)
+            api_key = settings.WEATHER_API_KEY.strip()
+            if api_key and api_key in err_msg:
+                err_msg = err_msg.replace(api_key, "[REDACTED]")
+            logger.error(f"Unexpected error in OpenWeather request: {err_msg}")
+            raise WeatherProviderError(f"Unexpected provider error: {err_msg}")
 
     async def get_current_weather(
         self, latitude: float, longitude: float, language: str = "en"

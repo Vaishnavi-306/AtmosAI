@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -146,7 +148,7 @@ fun ChatScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Blue80, strokeWidth = 2.dp)
-                        Text("WeatherGPT is analyzing real-time data...", color = TextSecondary, fontSize = 13.sp)
+                        Text("AtmosAI is analyzing real-time data...", color = TextSecondary, fontSize = 13.sp)
                     }
                 }
             }
@@ -206,7 +208,7 @@ fun ChatScreen(
                         .background(if (inputText.isNotBlank()) Blue80 else DarkSurfaceVariant)
                 ) {
                     Icon(
-                        Icons.Default.Send,
+                        Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send",
                         tint = if (inputText.isNotBlank()) DarkBackground else TextSecondary
                     )
@@ -257,13 +259,13 @@ fun ChatBubble(
                     ) {
                         IconButton(
                             onClick = onSpeak,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                Icons.Default.VolumeUp,
-                                contentDescription = "Read Aloud",
+                                Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = stringResource(R.string.listen),
                                 tint = Cyan80,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }

@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WeatherGPT"
+rootProject.name = "AtmosAI"
 include(":app")

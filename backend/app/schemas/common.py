@@ -6,7 +6,7 @@ T = TypeVar("T")
 
 
 class APIResponse(BaseModel, Generic[T]):
-    """Standardized response envelope for all WeatherGPT endpoints."""
+    """Standardized response envelope for all AtmosAI endpoints."""
     success: bool = Field(default=True, description="Indicates if the operation succeeded")
     message: str = Field(default="Success", description="Human-readable status message")
     data: Optional[T] = Field(default=None, description="Response payload")

@@ -1,1 +1,1 @@
-"""WeatherGPT Backend Application Package"""
+"""AtmosAI Backend Application Package"""

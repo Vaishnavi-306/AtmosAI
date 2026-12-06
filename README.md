@@ -1,201 +1,158 @@
-# WeatherGPT: AI-Powered Multilingual Weather Forecasting and Alert Assistant
+# AtmosAI: AI-Powered Multilingual Weather Forecasting and Alert Assistant
 
 [![SIH Problem Statement](https://img.shields.io/badge/SIH%20Problem%20Statement-SIH26068-blue.svg)](https://www.sih.gov.in/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
+[![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
 [![Android](https://img.shields.io/badge/Mobile-Android%20%28Jetpack%20Compose%29-3DDC84.svg?logo=android&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Languages](https://img.shields.io/badge/Languages-English%20%7C%20Hindi%20%7C%20Marathi-orange.svg)](#multilingual-support)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-WeatherGPT is an intelligent, cross-platform weather intelligence and advisory system built for the Smart India Hackathon (Problem ID: **SIH26068**). It combines verified meteorological data with generative AI capabilities to deliver hyper-local, multilingual weather forecasts, severe weather warnings, and domain-specific advisories for agriculture and travel.
-
----
-
-## 🌟 Key Features
-
-1. **Current, Hourly & Multi-Day Weather Forecasts**
-   - Live temperature, precipitation, humidity, wind velocity, UV index, and atmospheric pressure.
-   - Granular hourly outlook for the next 24-48 hours.
-   - Comprehensive 7 to 14-day extended outlook.
-
-2. **Grounded Conversational AI Assistant**
-   - Natural language interface strictly constrained to live meteorological observations and forecast models.
-   - Prevents AI hallucinations—will never synthesize unverified forecasts or emergency alerts.
-
-3. **True Multilingual Accessibility**
-   - Native support for **English**, **Hindi (हिन्दी)**, and **Marathi (मराठी)** across text and audio interfaces.
-   - Cultural and contextual domain terms adapted for rural and agricultural communities.
-
-4. **Speech Interface (Voice-in / Voice-out)**
-   - Voice-driven questioning via Web Speech API and Android SpeechRecognizer.
-   - Text-to-speech (TTS) audio answers for accessibility and low-literacy users.
-
-5. **Domain-Specific Weather Advisories**
-   - **AgriWeather Assistance**: Crop-stage guidance, spray windows, sowing readiness, frost warnings, and soil-moisture indications.
-   - **TravelWeather Assistance**: Route advisories, storm hazards, visibility warnings, and luggage/clothing recommendations.
-
-6. **Severe Weather & Official Alerts**
-   - Dissemination of standardized Common Alerting Protocol (CAP) feeds and meteorological warnings (e.g., IMD alerts).
-   - High-visibility safety notices with recommended mitigation steps.
-
-7. **Offline-First Resilience**
-   - Local caching (SQLite backend, IndexedDB on web, Room Database on Android) to review recent forecasts without active internet connectivity.
+AtmosAI is an intelligent, cross-platform weather intelligence and conversational advisory system built around a shared FastAPI backend, a responsive React 18 + Vite web application, and a native Kotlin + Jetpack Compose Android application.
 
 ---
 
-## 🏗️ Architecture Overview
+## 1. Problem Statement & Proposed Solution
 
-The system is designed around a single shared backend that serves both web and native mobile clients, ensuring data consistency and centralized AI governance.
+### Problem Statement
+People often struggle to interpret traditional weather apps because they primarily display raw numbers and technical charts. Language barriers and lack of actionable context make it difficult for farmers, travelers, and everyday citizens to understand how weather impacts daily decisions.
 
-```
-                              ┌─────────────────────────────────────┐
-                              │            Client Apps              │
-                              ├──────────────────┬──────────────────┤
-                              │  React.js + Vite │ Android (Kotlin) │
-                              │     Website      │  Jetpack Compose │
-                              └─────────┬────────┴─────────┬────────┘
-                                        │                  │
-                                        │    REST / JSON   │
-                                        ▼                  ▼
-                              ┌─────────────────────────────────────┐
-                              │        FastAPI Shared Backend       │
-                              ├─────────────────────────────────────┤
-                              │  - REST API Routing & Auth          │
-                              │  - Localization & i18n Controller   │
-                              │  - Domain Advisory Engines          │
-                              │    (AgriGPT & TravelGPT)            │
-                              │  - Caching & Persistence (SQLite)   │
-                              └─────────┬──────────────────┬────────┘
-                                        │                  │
-               ┌────────────────────────┴────────┐         │
-               ▼                                 ▼         ▼
-┌──────────────────────────────┐ ┌──────────────────────────────────┐
-│ Verified Weather Data APIs   │ │ AI Language Model API            │
-│ (Open-Meteo, IMD Feeds, etc.)│ │ (Context-Grounded Weather LLM)   │
-└──────────────────────────────┘ └──────────────────────────────────┘
+### Proposed Solution
+AtmosAI pairs live meteorological data (Open-Meteo and configurable OpenWeather) with a strictly grounded conversational assistant in **English**, **Hindi (हिन्दी)**, and **Marathi (मराठी)** to deliver:
+- Plain-language weather explanations grounded in real API observations (never fabricated).
+- Agriculture guidance (spraying windows, rainfall risk, field operations).
+- Travel guidance (wind, rain, road visibility precautions).
+- Severe weather alerts and city-to-city weather comparisons.
+- Voice input (Web Speech API / Android `SpeechRecognizer`) and speech output (Web `speechSynthesis` / Android `TextToSpeech`).
+
+---
+
+## 2. System Architecture
+
+```text
+┌─────────────────────────────────────┐
+│            Client Apps              │
+├──────────────────┬──────────────────┤
+│  React 18 + Vite │ Android (Kotlin) │
+│     Website      │  Jetpack Compose │
+└─────────┬────────┴─────────┬────────┘
+          │   REST / JSON    │
+          ▼                  ▼
+┌─────────────────────────────────────┐
+│        FastAPI Shared Backend       │
+├─────────────────────────────────────┤
+│ - Pydantic v2 Validation & Sanitizer│
+│ - Rate Limiter & Security Headers   │
+│ - Grounded Multilingual Chat Engine │
+│ - L1 LRU + L2 SQLite TTL Cache      │
+│ - Provider Factory (Open-Meteo / OW)│
+└─────────┬──────────────────┬────────┘
+          │                  │
+          ▼                  ▼
+┌───────────────────┐ ┌────────────────────┐
+│ Open-Meteo API    │ │ OpenWeather API    │
+│ (Default, keyless)│ │ (Optional via env) │
+└───────────────────┘ └────────────────────┘
 ```
 
 ---
 
-## 📂 Project Structure
-
-```
-WeatherGPT/
-├── .env.example              # Environment variables template
-├── .gitignore                # Global git ignore configuration
-├── README.md                 # Primary project overview and instructions
-├── docs/                     # Architectural and design documentation
-│   ├── project_overview.md   # SIH problem statement and mission details
-│   ├── requirements.md       # Functional and non-functional specifications
-│   ├── system_architecture.md# Technical system design and data flow
-│   └── development_roadmap.md# Phased development strategy and milestones
-├── backend/                  # Shared Python FastAPI application
-├── website/                  # React.js + Vite responsive web frontend
-├── android/                  # Native Android app (Kotlin + Jetpack Compose)
-├── shared/                   # Shared schemas, localization strings, and assets
-└── deployment/               # Cloud deployment scripts, Dockerfiles, and CI/CD
-```
-
----
-
-## 🚀 Technology Stack
+## 3. Technology Stack
 
 | Layer | Technologies |
 |---|---|
-| **Website** | React 18, Vite, JavaScript / TypeScript, Tailwind CSS, Web Speech API |
-| **Android Application** | Kotlin, Jetpack Compose, Material 3, Retrofit, Room DB, Android STT/TTS |
-| **Backend API** | Python 3.10+, FastAPI, Uvicorn, Pydantic v2, HTTPX |
-| **Data & Caching** | SQLite, SQLAlchemy / aiosqlite, In-memory TTL cache |
-| **Weather Providers** | Open-Meteo (real-time meteorological data), IMD Alert Feeds |
-| **AI / LLM Engine** | Google Gemini API / OpenAI API with strict context injection |
-| **Deployment** | Vercel (Website), Render / Railway / Cloud Run (FastAPI Backend) |
+| **Website (`website/`)** | React 18, Vite 5, Tailwind CSS 3, Lucide Icons, Web Speech API |
+| **Android (`android/`)** | Kotlin, Jetpack Compose, Material 3, Retrofit 2, OkHttp 4, Coroutines, Gson |
+| **Backend (`backend/`)** | Python 3.12, FastAPI, Uvicorn, Pydantic v2, HTTPX, SQLite + L1 LRU TTL Cache |
+| **Weather Providers** | Open-Meteo (default), OpenWeather (configurable via `WEATHER_PROVIDER`) |
+| **Testing & Audits** | pytest, pytest-asyncio, pytest-cov, Node `node:test`, JUnit 4, `pip-audit`, `npm audit` |
 
 ---
 
-## 🛡️ Security & Responsible AI Standards
+## 4. Feature Documentation
 
-- **Zero Secret Exposure**: API keys and tokens are stored in server-side environment variables and never transmitted to frontend clients.
-- **Strict Anti-Hallucination Guardrails**: Prompts explicitly constrain the LLM to verified weather JSON payloads. It cannot generate speculative forecasts or invent official warnings.
-- **Input Sanitization**: All incoming queries are sanitized and validated against standard Pydantic schemas.
-- **Privacy by Design**: Location searches are handled without tracking or collecting unnecessary personal identifiable information (PII).
-
----
-
-## 📋 Implementation Roadmap
-
-- [x] **Phase 1**: Initial Project Structure, Specifications & Documentation
-- [x] **Phase 2**: FastAPI Backend Core & Meteorological Data Integration (Open-Meteo & OpenWeather dual-provider support)
-- [x] **Phase 3**: Conversational AI Engine & Multilingual Pipeline (Grounded Trilingual Advisor in EN/HI/MR)
-- [x] **Phase 4**: Responsive Web Client (React 18 + Vite + Tailwind CSS + Web Speech API STT/TTS)
-- [x] **Phase 5**: Native Android Application (Kotlin, Jetpack Compose, Retrofit, Material 3, Android STT/TTS)
-- [x] **Phase 6**: Comprehensive Testing & Offline Caching (32 automated backend tests passing + verified Vite production build)
-- [x] **Phase 7**: Production Deployment (Vercel deployment setup with vercel.json)
+1. **Current Weather & Forecasts**: Temperature, feels-like, humidity, wind speed/direction, pressure, UV index, sunrise/sunset, 24–48h hourly forecast, and 1–14 day daily outlook.
+2. **Location Search & GPS**: Autocomplete city/district search, popular Indian cities picker, custom decimal coordinates, and browser GPS geolocation.
+3. **City Comparison**: Side-by-side comparison modal on web and dedicated comparison tab on Android.
+4. **Grounded Conversational AI**: Natural-language weather Q&A, clothing/laundry/outdoor advice, agriculture & travel guidance, plus prompt-injection and off-topic domain guardrails.
+5. **Multilingual & Voice**: Instant switching between English (`en`), Hindi (`hi`), and Marathi (`mr`), with voice dictation and audio read-aloud.
+6. **Severe Weather Alerts**: Hazard alerts for heavy rainfall, thunderstorms, and extreme heatwaves (`>= 42°C`) with localized safety instructions.
+7. **Dark & Light Themes**: Persistent dark/light theme toggle on the web application; Material 3 dark theme on Android.
 
 ---
 
-## 🏃 Quick Start Guide
+## 5. API Documentation
 
-### 1. Shared FastAPI Backend
+Interactive OpenAPI docs when backend is running:
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
 
-```bash
-# Navigate to backend directory
-cd backend
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/` | Root service metadata |
+| `GET` | `/api/v1/health` | Service health, active weather provider, supported languages, cache count, uptime |
+| `GET` | `/api/v1/weather/current` | Real-time weather by `city` or `latitude` & `longitude` (`language=en\|hi\|mr`) |
+| `GET` | `/api/v1/weather/forecast` | Hourly & multi-day forecast (`latitude`, `longitude`, `days=1..14`, `language`) |
+| `GET` | `/api/v1/locations/search` | Geocoding search (`q`, `count=1..20`, `language`) |
+| `GET` | `/api/v1/alerts` | Severe weather alerts (`latitude`, `longitude`, `location`, `language`) |
+| `POST` | `/api/v1/chat` | Grounded multilingual conversational weather assistant |
 
-# Install dependencies
-pip install -r requirements.txt
+---
 
-# Configure environment variables (optional; defaults to Open-Meteo with no key required)
-cp .env.example .env
+## 6. Installation & Setup Instructions
 
-# Run FastAPI server with auto-reload
-uvicorn app.main:app --reload --port 8000
+### Environment Configuration Templates
+- Root template: `.env.example`
+- Backend template: `backend/.env.example`
+- Website template: `website/.env.example`
+
+Never commit real `.env` files or API keys.
+
+### A. Backend Setup (FastAPI)
+
+```powershell
+# From repository root
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+copy backend\.env.example backend\.env
+
+# Start FastAPI server
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --port 8000
 ```
-- Interactive API Swagger Docs: `http://localhost:8000/docs`
-- ReDoc Documentation: `http://localhost:8000/redoc`
-- Run automated test suite:
-```bash
-pytest backend/tests -v
+
+Run backend tests:
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend\tests -v --cov=backend\app --cov-report=term-missing
 ```
 
-### 2. React.js + Vite Web Application
+### B. Website Setup (React + Vite)
 
-```bash
-# Navigate to website directory
+```powershell
 cd website
-
-# Install dependencies
 npm install
-
-# Start local development server
-npm run dev
+npm run dev          # Development server at http://localhost:5173
+npm run build        # Production bundle in website/dist
+node --test tests\verify_website.mjs
 ```
-- Web Application URL: `http://localhost:5173`
-- Production Build:
-```bash
-npm run build
-```
-- Production Deployed URL on Vercel: [https://weathergpt-ai-vert.vercel.app/](https://weathergpt-ai-vert.vercel.app/)
 
-### 3. Native Android Application (Jetpack Compose)
+### C. Android Setup (Kotlin + Jetpack Compose)
 
-```bash
-# Open in Android Studio
-# Open folder: ./android
-# Sync Gradle project and Run on Android Emulator or Physical Device
+1. Ensure JDK 17 and Android SDK (Platform 34, Build Tools 34.0.0) are configured in `android/local.properties` (`sdk.dir=...`).
+2. Default backend URL in `ApiClient.kt` is `http://10.0.2.2:8000/` (Android emulator host loopback).
+3. Build debug APK and run unit tests:
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug testDebugUnitTest
 ```
-- Target SDK: Android 34 (Android 14)
-- Minimum SDK: Android 26 (Android 8.0+)
-- Configured with Retrofit communicating with FastAPI backend (defaults to `http://10.0.2.2:8000/` for emulator loopback).
-- Full speech-to-text (voice input) and text-to-speech (audio playback) in English, Hindi, and Marathi.
+Output APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ---
 
-For in-depth architectural and development details, consult the [docs/](docs/) directory.
+## 7. Detailed Evaluation & QA Reports
 
----
+See [docs/competition_evaluation_report.md](docs/competition_evaluation_report.md) for full measured results across Testing, Security, Performance, Accessibility, Code Quality, and Problem Statement Alignment.
 
-## 👥 Authors & Acknowledgments
-
-- **Team**: WeatherGPT
-- **SIH Problem Statement**: SIH26068
-- **Repository**: [https://github.com/Narendra-104/WeatherGPT.git](https://github.com/Narendra-104/WeatherGPT.git)
+Additional docs in [docs/](docs/):
+- [Project Overview](docs/project_overview.md)
+- [Requirements Specification](docs/requirements.md)
+- [System Architecture](docs/system_architecture.md)
+- [Development Roadmap](docs/development_roadmap.md)

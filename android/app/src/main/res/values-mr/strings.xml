@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">WeatherGPT</string>
+    <string name="app_name">AtmosAI</string>
     <string name="search_hint">शहर किंवा जिल्हा शोधा...</string>
     <string name="current_weather">सध्याचे हवामान</string>
     <string name="hourly_forecast">ताशी अंदाज</string>

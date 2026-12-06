@@ -9,7 +9,7 @@ from backend.app.config import settings
 from backend.app.providers.base import WeatherProvider
 from backend.app.providers.open_meteo import OpenMeteoProvider
 from backend.app.providers.openweather import OpenWeatherProvider
-from backend.app.utils.exceptions import WeatherGPTException
+from backend.app.utils.exceptions import AtmosAIException
 from backend.app.utils.logger import logger
 
 
@@ -24,7 +24,7 @@ def get_weather_provider(provider_override: Optional[str] = None) -> WeatherProv
         return OpenWeatherProvider()
     else:
         logger.error(f"Invalid weather provider configured: '{raw_name}'")
-        raise WeatherGPTException(
+        raise AtmosAIException(
             f"Unsupported weather provider '{raw_name}'. "
             f"Supported providers are 'open_meteo' and 'openweather'.",
             status_code=500,

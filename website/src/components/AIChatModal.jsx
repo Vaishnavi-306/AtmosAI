@@ -9,16 +9,38 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
   const t = translations[language] || translations.en;
   const isDark = theme === 'dark';
 
+  const getWelcomeMessage = (lang) => (
+    lang === 'hi'
+      ? "नमस्ते! मैं AtmosAI सहायक हूँ। मौसम, वर्षा, कपड़े, कृषि या यात्रा के बारे में कोई भी प्रश्न पूछें।"
+      : lang === 'mr'
+      ? "नमस्कार! मी AtmosAI सहाय्यक आहे. हवामान, पाऊस, शेती सल्ला किंवा प्रवासाबद्दल काहीही विचारा."
+      : "Hello! I am AtmosAI Assistant. Ask me anything about current weather, rain, clothing advice, farming, or travel."
+  );
+
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: language === 'hi' 
-        ? "नमस्ते! मैं WeatherGPT सहायक हूँ। मौसम, वर्षा, कपड़े, कृषि या यात्रा के बारे में कोई भी प्रश्न पूछें।" 
-        : language === 'mr'
-        ? "नमस्कार! मी WeatherGPT सहाय्यक आहे. हवामान, पाऊस, शेती सल्ला किंवा प्रवासाबद्दल काहीही विचारा."
-        : "Hello! I am WeatherGPT Assistant. Ask me anything about current weather, rain, clothing advice, farming, or travel.",
+      content: getWelcomeMessage(language),
     }
   ]);
+
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].role === 'assistant') {
+        return [{ role: 'assistant', content: getWelcomeMessage(language) }];
+      }
+      return prev;
+    });
+  }, [language]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -157,10 +179,19 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-      <div className={`w-full max-w-lg h-full border-l shadow-2xl flex flex-col justify-between transition-colors ${
-        isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-sky-200 text-slate-800'
-      }`}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ai-chat-modal-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/60 backdrop-blur-sm animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full max-w-lg h-full border-l shadow-2xl flex flex-col justify-between transition-colors ${
+          isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-sky-200 text-slate-800'
+        }`}
+      >
         
         {/* Header */}
         <div className={`p-4 sm:p-5 border-b flex items-center justify-between backdrop-blur-md ${
@@ -168,10 +199,10 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
         }`}>
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white shadow-md shadow-sky-500/20">
-              <Sparkles className="w-5 h-5" />
+              <Sparkles className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-bold tracking-tight">
+              <h2 id="ai-chat-modal-title" className="text-base font-bold tracking-tight">
                 {t.aiAssistant}
               </h2>
               <p className="text-xs text-sky-500">
@@ -181,11 +212,12 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
           </div>
           <button
             onClick={onClose}
+            aria-label="Close AI assistant"
             className={`p-2 rounded-xl transition-colors ${
               isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-sky-50'
             }`}
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -228,10 +260,11 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
                     </span>
                     <button
                       onClick={() => speakText(msg.content)}
+                      aria-label="Read message aloud"
                       title="Read aloud"
                       className="p-1 hover:text-sky-500 rounded-md transition-colors"
                     >
-                      <Volume2 className="w-3.5 h-3.5" />
+                      <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 )}
@@ -291,6 +324,8 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
             <button
               type="button"
               onClick={toggleListening}
+              aria-label="Voice input"
+              aria-pressed={isListening}
               className={`p-2.5 rounded-xl border transition-all ${
                 isListening
                   ? 'bg-rose-500 text-white border-rose-400 animate-pulse'
@@ -300,7 +335,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
               }`}
               title="Voice Input"
             >
-              {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+              {isListening ? <MicOff className="w-5 h-5" aria-hidden="true" /> : <Mic className="w-5 h-5" aria-hidden="true" />}
             </button>
 
             <input
@@ -308,6 +343,7 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.chatPlaceholder}
+              aria-label={t.chatPlaceholder}
               className={`flex-1 text-sm rounded-xl px-4 py-2.5 border focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 ${
                 isDark
                   ? 'bg-slate-800 text-slate-100 border-slate-700'
@@ -318,9 +354,10 @@ export default function AIChatModal({ isOpen, onClose, weather, forecast, langua
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
+              aria-label={t.send}
               className="p-2.5 bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white rounded-xl shadow-md transition-all"
             >
-              <Send className="w-5 h-5" />
+              <Send className="w-5 h-5" aria-hidden="true" />
             </button>
           </form>
         </div>

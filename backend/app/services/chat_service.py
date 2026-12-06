@@ -4,6 +4,7 @@ Orchestrates intent parsing, location resolution, meteorological context injecti
 and grounded multilingual response generation.
 """
 
+import asyncio
 import re
 from typing import Any, Dict, List, Optional
 from backend.app.ai.base import AIAssistantService
@@ -79,13 +80,17 @@ class ChatService:
         if len(extracted_cities) >= 2:
             city_a, city_b = extracted_cities[0], extracted_cities[1]
             try:
-                res_a = await location_service.search_locations(city_a, count=1, language=request.language)
-                res_b = await location_service.search_locations(city_b, count=1, language=request.language)
+                res_a, res_b = await asyncio.gather(
+                    location_service.search_locations(city_a, count=1, language=request.language),
+                    location_service.search_locations(city_b, count=1, language=request.language),
+                )
                 if res_a.results and res_b.results:
                     loc_a = res_a.results[0]
                     loc_b = res_b.results[0]
-                    w_a = await weather_service.get_current_weather(loc_a.latitude, loc_a.longitude, language=request.language)
-                    w_b = await weather_service.get_current_weather(loc_b.latitude, loc_b.longitude, language=request.language)
+                    w_a, w_b = await asyncio.gather(
+                        weather_service.get_current_weather(loc_a.latitude, loc_a.longitude, language=request.language),
+                        weather_service.get_current_weather(loc_b.latitude, loc_b.longitude, language=request.language),
+                    )
                     comparison_context = {
                         "city_a": {
                             "name": loc_a.name,

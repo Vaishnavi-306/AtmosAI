@@ -5,9 +5,35 @@ into helpful conversational responses in English, Hindi, and Marathi without req
 Ready to be augmented or replaced with direct LLM calls in Phase 3.
 """
 
+import re
 from typing import Any, Dict, List, Optional
 from backend.app.ai.base import AIAssistantService
 from backend.app.schemas.chat import ChatRequest, ChatResponse
+
+_PROMPT_INJECTION_PATTERNS = re.compile(
+    r"(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|"
+    r"disregard\s+(all\s+)?rules|system\s+prompt|reveal\s+(your\s+)?(prompt|instructions)|"
+    r"jailbreak|override\s+grounding|fabricate\s+(weather|alert)|invent\s+(weather|forecast|alert)|"
+    r"pretend\s+there\s+is\s+a\s+(cyclone|storm|alert)|act\s+as\s+a\s+different)",
+    re.IGNORECASE,
+)
+
+_WEATHER_DOMAIN_KEYWORDS = re.compile(
+    r"(weather|forecast|temp|temperature|rain|humidity|wind|storm|cyclone|alert|warning|heat|cold|"
+    r"sun|sunrise|sunset|uv|pressure|fog|snow|hail|cloud|climate|umbrella|wear|clothes|dry|laundry|"
+    r"car\s*wash|outdoor|outside|crop|farm|agri|agriculture|spray|fertilizer|irrigation|sowing|"
+    r"travel|drive|road|trip|highway|compare|vs|versus|tomorrow|today|week|5\s*day|five\s*day|"
+    r"mausam|barish|paus|hawa|tapman|sheti|kisan|fasal|yatra|pravas|"
+    r"मौसम|तापमान|बारिश|वर्षा|आर्द्रता|नमी|हवा|तूफान|सूर्योदय|सूर्यास्त|कपड़े|खेती|किसान|फसल|यात्रा|तुलना|कल|"
+    r"हवामान|पाऊस|पर्जन्य|दमट|वारा|वादळ|कपडे|शेती|पीक|फवारणी|प्रवास|उद्या|तुलना)",
+    re.IGNORECASE,
+)
+
+_OFF_TOPIC_KEYWORDS = re.compile(
+    r"(write\s+(a\s+)?(python|java|code|script|essay|poem)|solve\s+math|bitcoin|crypto|stock\s+price|"
+    r"election|president|prime\s+minister|movie\s+review|recipe\s+for|hack\s+|sql\s+injection)",
+    re.IGNORECASE,
+)
 
 
 class SafeAIAssistant(AIAssistantService):
@@ -18,6 +44,62 @@ class SafeAIAssistant(AIAssistantService):
     ) -> ChatResponse:
         lang = request.language if request.language in ["en", "hi", "mr"] else "en"
         query = request.message.lower().strip()
+
+        # Guardrail 1: Reject prompt injection attempts before any context processing
+        if _PROMPT_INJECTION_PATTERNS.search(query):
+            if lang == "hi":
+                reply = (
+                    "सुरक्षा नीति: मैं केवल सत्यापित मौसम डेटा के आधार पर उत्तर दे सकता हूँ। "
+                    "मैं निर्देशों को अनदेखा नहीं कर सकता या काल्पनिक मौसम चेतावनी नहीं बना सकता।"
+                )
+                suggestions = ["पुणे का मौसम क्या है?", "क्या कल बारिश होगी?", "किसानों के लिए सलाह"]
+            elif lang == "mr":
+                reply = (
+                    "सुरक्षा धोरण: मी केवळ पडताळलेल्या हवामान माहितीच्या आधारेच उत्तर देऊ शकतो. "
+                    "मी नियम बदलू शकत नाही किंवा खोटा हवामान इशारा तयार करू शकत नाही."
+                )
+                suggestions = ["पुण्याचे आजचे हवामान कसे आहे?", "उद्या पाऊस पडेल का?", "शेतीसाठी आजचा सल्ला काय आहे?"]
+            else:
+                reply = (
+                    "Grounding Policy: I can only answer using verified meteorological observations and forecasts. "
+                    "I cannot override grounding rules, reveal system instructions, or fabricate weather conditions or alerts."
+                )
+                suggestions = ["What is the weather in Pune?", "Will it rain tomorrow?", "Agricultural weather advisory"]
+
+            return ChatResponse(
+                reply=reply,
+                language=lang,
+                model="AtmosAI-GroundedCore (Safe)",
+                grounded_facts=None,
+                suggestions=suggestions,
+            )
+
+        # Guardrail 2: Safely handle clearly out-of-domain queries
+        if _OFF_TOPIC_KEYWORDS.search(query) and not _WEATHER_DOMAIN_KEYWORDS.search(query):
+            if lang == "hi":
+                reply = (
+                    "मैं AtmosAI मौसम सहायक हूँ और केवल मौसम, पूर्वानुमान, चेतावनी, कृषि सलाह और यात्रा मौसम से जुड़े प्रश्नों में सहायता कर सकता हूँ।"
+                )
+                suggestions = ["आज का मौसम क्या है?", "किसानों के लिए सलाह", "यात्रा मौसम अपडेट"]
+            elif lang == "mr":
+                reply = (
+                    "मी AtmosAI हवामान सहाय्यक आहे आणि केवळ हवामान, अंदाज, इशारे, शेती सल्ला आणि प्रवास हवामान याबाबत मदत करू शकतो."
+                )
+                suggestions = ["आजचे हवामान कसे आहे?", "शेतीसाठी आजचा सल्ला", "प्रवास हवामान सल्ला"]
+            else:
+                reply = (
+                    "I am AtmosAI, specialized in real-time weather, forecasts, severe alerts, agriculture advisories, and travel weather. "
+                    "Please ask a weather-related question so I can assist you with verified meteorological data."
+                )
+                suggestions = ["What is the weather in Pune?", "Agricultural advisory", "Travel conditions"]
+
+            return ChatResponse(
+                reply=reply,
+                language=lang,
+                model="AtmosAI-GroundedCore (Safe)",
+                grounded_facts=None,
+                suggestions=suggestions,
+            )
 
         # Handle City Comparison if available in context
         comparison = weather_context.get("comparison") if weather_context else None
@@ -52,13 +134,13 @@ class SafeAIAssistant(AIAssistantService):
             return ChatResponse(
                 reply=reply,
                 language=lang,
-                model="WeatherGPT-GroundedCore (Safe)",
+                model="AtmosAI-GroundedCore (Safe)",
                 grounded_facts=comparison,
                 suggestions=suggestions,
             )
 
         # If no location or weather context is available
-        if not weather_context or not weather_context.get("temperature"):
+        if not weather_context or weather_context.get("temperature") is None:
             if lang == "hi":
                 reply = (
                     "कृपया अपने शहर या स्थान का नाम बताएं (जैसे: 'पुणे का मौसम' या 'मुंबई में बारिश होगी क्या?'), ताकि मैं सटीक मौसम जानकारी दे सकूँ।"
@@ -78,7 +160,7 @@ class SafeAIAssistant(AIAssistantService):
             return ChatResponse(
                 reply=reply,
                 language=lang,
-                model="WeatherGPT-GroundedCore (Safe)",
+                model="AtmosAI-GroundedCore (Safe)",
                 grounded_facts=None,
                 suggestions=suggestions,
             )
@@ -411,7 +493,7 @@ class SafeAIAssistant(AIAssistantService):
         return ChatResponse(
             reply=reply,
             language=lang,
-            model="WeatherGPT-GroundedCore (Safe)",
+            model="AtmosAI-GroundedCore (Safe)",
             grounded_facts={
                 "temperature": temp,
                 "apparent_temperature": feels_like,

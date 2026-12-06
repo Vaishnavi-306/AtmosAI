@@ -13,7 +13,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.*
@@ -71,14 +71,26 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private fun speakText(text: String) {
         textToSpeech?.let { tts ->
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "WeatherGPT_TTS")
+            val locale = when (viewModel.language.value) {
+                "hi" -> Locale("hi", "IN")
+                "mr" -> Locale("mr", "IN")
+                else -> Locale.ENGLISH
+            }
+            tts.language = locale
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AtmosAI_TTS")
         } ?: Toast.makeText(this, "Text-to-speech not ready", Toast.LENGTH_SHORT).show()
     }
 
     private fun launchVoiceRecognizer() {
+        val localeTag = when (viewModel.language.value) {
+            "hi" -> "hi-IN"
+            "mr" -> "mr-IN"
+            else -> "en-IN"
+        }
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Ask WeatherGPT...")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Ask AtmosAI...")
         }
         try {
             voiceInputLauncher.launch(intent)
@@ -97,7 +109,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 sealed class Screen(val route: String, val titleRes: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     object Home : Screen("home", R.string.nav_home, Icons.Default.Home)
     object Chat : Screen("chat", R.string.nav_chat, Icons.Default.Psychology)
-    object Compare : Screen("compare", R.string.nav_compare, Icons.Default.CompareArrows)
+    object Compare : Screen("compare", R.string.nav_compare, Icons.AutoMirrored.Filled.CompareArrows)
 }
 
 @Composable

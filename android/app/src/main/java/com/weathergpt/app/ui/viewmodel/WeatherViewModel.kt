@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weathergpt.app.data.model.*
 import com.weathergpt.app.data.repository.WeatherRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +33,8 @@ class WeatherViewModel(
     private val _currentCity = MutableStateFlow("Delhi")
     val currentCity: StateFlow<String> = _currentCity.asStateFlow()
 
+    private val _currentCoords = MutableStateFlow<Pair<Double, Double>?>(null)
+
     private val _language = MutableStateFlow("en")
     val language: StateFlow<String> = _language.asStateFlow()
 
@@ -46,7 +49,10 @@ class WeatherViewModel(
 
     private val _chatMessages = MutableStateFlow<List<ChatMessage>>(
         listOf(
-            ChatMessage("assistant", "Hello! I am WeatherGPT. How can I help you with weather updates, farm advice, or travel plans today?")
+            ChatMessage(
+                "assistant",
+                "Hello! I am AtmosAI. How can I help you with weather updates, farm advice, or travel plans today?"
+            )
         )
     )
     val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
@@ -69,37 +75,42 @@ class WeatherViewModel(
     }
 
     fun searchCity(city: String) {
-        if (city.isNotBlank()) {
-            _currentCity.value = city.trim()
+        val cleaned = city.trim()
+        if (cleaned.isNotBlank()) {
+            _currentCity.value = cleaned
+            _currentCoords.value = null
             loadWeatherData()
         }
     }
 
     fun loadByCoordinates(lat: Double, lon: Double) {
+        _currentCoords.value = lat to lon
         viewModelScope.launch {
             _weatherState.value = UiState.Loading
             _forecastState.value = UiState.Loading
             _alertsState.value = UiState.Loading
 
             val lang = _language.value
+            val weatherDeferred = async { repository.getCurrentWeather(lat = lat, lon = lon, lang = lang) }
+            val forecastDeferred = async { repository.getForecast(lat = lat, lon = lon, days = 7, lang = lang) }
+            val alertDeferred = async { repository.getAlerts(lat = lat, lon = lon, lang = lang) }
 
-            val weatherResult = repository.getCurrentWeather(lat = lat, lon = lon, lang = lang)
-            weatherResult.fold(
+            weatherDeferred.await().fold(
                 onSuccess = {
                     _weatherState.value = UiState.Success(it)
-                    _currentCity.value = it.location.name
+                    if (!it.locationName.isNullOrBlank()) {
+                        _currentCity.value = it.locationName
+                    }
                 },
                 onFailure = { _weatherState.value = UiState.Error(it.message ?: "Failed to load weather") }
             )
 
-            val forecastResult = repository.getForecast(lat = lat, lon = lon, days = 7, lang = lang)
-            forecastResult.fold(
+            forecastDeferred.await().fold(
                 onSuccess = { _forecastState.value = UiState.Success(it) },
                 onFailure = { _forecastState.value = UiState.Error(it.message ?: "Failed to load forecast") }
             )
 
-            val alertResult = repository.getAlerts(lat = lat, lon = lon, lang = lang)
-            alertResult.fold(
+            alertDeferred.await().fold(
                 onSuccess = { _alertsState.value = UiState.Success(it.alerts) },
                 onFailure = { _alertsState.value = UiState.Success(emptyList()) }
             )
@@ -109,6 +120,12 @@ class WeatherViewModel(
     fun loadWeatherData() {
         val city = _currentCity.value
         val lang = _language.value
+        val coords = _currentCoords.value
+
+        if (coords != null) {
+            loadByCoordinates(coords.first, coords.second)
+            return
+        }
 
         viewModelScope.launch {
             _weatherState.value = UiState.Loading
@@ -117,20 +134,44 @@ class WeatherViewModel(
 
             val weatherResult = repository.getCurrentWeather(city = city, lang = lang)
             weatherResult.fold(
-                onSuccess = { _weatherState.value = UiState.Success(it) },
-                onFailure = { _weatherState.value = UiState.Error(it.message ?: "Failed to load current weather") }
-            )
+                onSuccess = { weather ->
+                    _weatherState.value = UiState.Success(weather)
+                    _currentCoords.value = weather.latitude to weather.longitude
+                    val resolvedName = weather.locationName ?: city
 
-            val forecastResult = repository.getForecast(city = city, days = 7, lang = lang)
-            forecastResult.fold(
-                onSuccess = { _forecastState.value = UiState.Success(it) },
-                onFailure = { _forecastState.value = UiState.Error(it.message ?: "Failed to load forecast") }
-            )
+                    val forecastDeferred = async {
+                        repository.getForecast(
+                            lat = weather.latitude,
+                            lon = weather.longitude,
+                            days = 7,
+                            lang = lang
+                        )
+                    }
+                    val alertsDeferred = async {
+                        repository.getAlerts(
+                            lat = weather.latitude,
+                            lon = weather.longitude,
+                            location = resolvedName,
+                            lang = lang
+                        )
+                    }
 
-            val alertsResult = repository.getAlerts(city = city, lang = lang)
-            alertsResult.fold(
-                onSuccess = { _alertsState.value = UiState.Success(it.alerts) },
-                onFailure = { _alertsState.value = UiState.Success(emptyList()) }
+                    forecastDeferred.await().fold(
+                        onSuccess = { _forecastState.value = UiState.Success(it) },
+                        onFailure = { _forecastState.value = UiState.Error(it.message ?: "Failed to load forecast") }
+                    )
+
+                    alertsDeferred.await().fold(
+                        onSuccess = { _alertsState.value = UiState.Success(it.alerts) },
+                        onFailure = { _alertsState.value = UiState.Success(emptyList()) }
+                    )
+                },
+                onFailure = { err ->
+                    val msg = err.message ?: "Failed to load current weather"
+                    _weatherState.value = UiState.Error(msg)
+                    _forecastState.value = UiState.Error(msg)
+                    _alertsState.value = UiState.Success(emptyList())
+                }
             )
         }
     }
@@ -144,11 +185,14 @@ class WeatherViewModel(
         _isChatLoading.value = true
 
         viewModelScope.launch {
+            val coords = _currentCoords.value
             val req = ChatRequest(
                 message = userMsg.content,
-                location = _currentCity.value,
                 language = _language.value,
-                conversationHistory = updatedList.takeLast(6)
+                latitude = coords?.first,
+                longitude = coords?.second,
+                locationName = _currentCity.value,
+                history = updatedList.takeLast(6)
             )
 
             val result = repository.sendChatMessage(req)
@@ -168,10 +212,26 @@ class WeatherViewModel(
     }
 
     fun compareCities(city1: String, city2: String) {
-        _compareState.value = _compareState.value.copy(city1 = city1, city2 = city2, isLoading = true, errorMessage = null)
+        val c1 = city1.trim()
+        val c2 = city2.trim()
+        if (c1.isBlank() || c2.isBlank()) {
+            _compareState.value = _compareState.value.copy(
+                errorMessage = "Please enter two valid city names."
+            )
+            return
+        }
+
+        _compareState.value = _compareState.value.copy(
+            city1 = c1,
+            city2 = c2,
+            isLoading = true,
+            errorMessage = null
+        )
         viewModelScope.launch {
-            val res1 = repository.getCurrentWeather(city = city1, lang = _language.value)
-            val res2 = repository.getCurrentWeather(city = city2, lang = _language.value)
+            val d1 = async { repository.getCurrentWeather(city = c1, lang = _language.value) }
+            val d2 = async { repository.getCurrentWeather(city = c2, lang = _language.value) }
+            val res1 = d1.await()
+            val res2 = d2.await()
 
             if (res1.isSuccess && res2.isSuccess) {
                 _compareState.value = _compareState.value.copy(
@@ -182,7 +242,9 @@ class WeatherViewModel(
             } else {
                 _compareState.value = _compareState.value.copy(
                     isLoading = false,
-                    errorMessage = "Failed to compare cities. Please ensure both names are valid."
+                    errorMessage = res1.exceptionOrNull()?.message
+                        ?: res2.exceptionOrNull()?.message
+                        ?: "Failed to compare cities. Please ensure both names are valid."
                 )
             }
         }

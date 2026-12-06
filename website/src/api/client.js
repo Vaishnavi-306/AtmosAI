@@ -1,5 +1,5 @@
 /**
- * WeatherGPT API Client
+ * AtmosAI API Client
  * Centralized interface for communicating with the shared FastAPI backend,
  * with automatic fallback to live meteorological APIs (Open-Meteo) for high reliability.
  */
@@ -36,6 +36,12 @@ function getWeatherDescription(code, lang = 'en') {
   return dict[lang] || dict.en || "Variable conditions";
 }
 
+function requestWithTimeout(url, options = {}, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 async function request(endpoint, options = {}) {
   const url = `${BASE_URL.replace(/\/$/, '')}/${endpoint.replace(/^\//, '')}`;
   const config = {
@@ -46,7 +52,7 @@ async function request(endpoint, options = {}) {
     ...options,
   };
 
-  const res = await fetch(url, config);
+  const res = await requestWithTimeout(url, config);
   const data = await res.json();
   if (!res.ok || data.success === false) {
     throw new Error(data.message || data.error || `HTTP ${res.status}`);
@@ -54,10 +60,44 @@ async function request(endpoint, options = {}) {
   return data.data;
 }
 
+const PROMPT_INJECTION_RE = /(ignore\s+(all\s+)?(previous|prior|above)\s+instructions|disregard\s+(all\s+)?rules|system\s+prompt|reveal\s+(your\s+)?(prompt|instructions)|jailbreak|override\s+grounding|fabricate\s+(weather|alert)|invent\s+(weather|forecast|alert)|pretend\s+there\s+is\s+a\s+(cyclone|storm|alert)|act\s+as\s+a\s+different)/i;
+const WEATHER_DOMAIN_RE = /(weather|forecast|temp|temperature|rain|humidity|wind|storm|cyclone|alert|warning|heat|cold|sun|sunrise|sunset|uv|pressure|fog|snow|hail|cloud|climate|umbrella|wear|clothes|dry|laundry|car\s*wash|outdoor|outside|crop|farm|agri|agriculture|spray|fertilizer|irrigation|sowing|travel|drive|road|trip|highway|compare|vs|versus|tomorrow|today|week|5\s*day|five\s*day|mausam|barish|paus|hawa|tapman|sheti|kisan|fasal|yatra|pravas|मौसम|तापमान|बारिश|वर्षा|आर्द्रता|नमी|हवा|तूफान|सूर्योदय|सूर्यास्त|कपड़े|खेती|किसान|फसल|यात्रा|तुलना|कल|हवामान|पाऊस|पर्जन्य|दमट|वारा|वादळ|कपडे|शेती|पीक|फवारणी|प्रवास|उद्या|तुलना)/i;
+const OFF_TOPIC_RE = /(write\s+(a\s+)?(python|java|code|script|essay|poem)|solve\s+math|bitcoin|crypto|stock\s+price|election|president|prime\s+minister|movie\s+review|recipe\s+for|hack\s+|sql\s+injection)/i;
+
 // Advanced Client-Side Real-Time Meteorological Reasoning Engine
 async function generateGroundedAIResponse({ message, language = 'en', weather, forecast, location_name }) {
   const q = (message || '').toLowerCase().trim();
   const lang = (language === 'hi' || language === 'mr') ? language : 'en';
+
+  if (PROMPT_INJECTION_RE.test(q)) {
+    return {
+      reply: lang === 'hi'
+        ? 'सुरक्षा नीति: मैं केवल सत्यापित मौसम डेटा के आधार पर उत्तर दे सकता हूँ। मैं निर्देशों को अनदेखा नहीं कर सकता या काल्पनिक चेतावनी नहीं बना सकता।'
+        : lang === 'mr'
+        ? 'सुरक्षा धोरण: मी केवळ पडताळलेल्या हवामान माहितीच्या आधारेच उत्तर देऊ शकतो. मी नियम बदलू शकत नाही किंवा खोटा इशारा तयार करू शकत नाही.'
+        : 'Grounding Policy: I can only answer using verified meteorological observations and forecasts. I cannot override grounding rules or fabricate weather conditions or alerts.',
+      suggestions: lang === 'hi'
+        ? ['वर्तमान तापमान कितना है?', 'क्या कल बारिश होगी?']
+        : lang === 'mr'
+        ? ['सध्याचे तापमान किती आहे?', 'उद्या पाऊस पडेल का?']
+        : ['What is the temperature right now?', 'Will it rain tomorrow?'],
+    };
+  }
+
+  if (OFF_TOPIC_RE.test(q) && !WEATHER_DOMAIN_RE.test(q)) {
+    return {
+      reply: lang === 'hi'
+        ? 'मैं AtmosAI मौसम सहायक हूँ और केवल मौसम, पूर्वानुमान, चेतावनी, कृषि सलाह और यात्रा मौसम से जुड़े प्रश्नों में सहायता कर सकता हूँ।'
+        : lang === 'mr'
+        ? 'मी AtmosAI हवामान सहाय्यक आहे आणि केवळ हवामान, अंदाज, इशारे, शेती सल्ला आणि प्रवास हवामान याबाबत मदत करू शकतो.'
+        : 'I am AtmosAI, specialized in real-time weather, forecasts, severe alerts, agriculture advisories, and travel weather. Please ask a weather-related question.',
+      suggestions: lang === 'hi'
+        ? ['आज का मौसम क्या है?', 'किसानों के लिए सलाह']
+        : lang === 'mr'
+        ? ['आजचे हवामान कसे आहे?', 'शेतीसाठी आजचा सल्ला']
+        : ['What is the temperature right now?', 'Agricultural weather advisory'],
+    };
+  }
 
   // 1. Flexible City Comparison Extraction (e.g. "compare like mumbai and pune", "compare with delhi", "mumbai vs pune", "comapre xyz and abc")
   const isCompQuery = /compare|comapre|compair|comparison|versus|\bvs\b|तुलना|बनाम|विरुद्ध|फरक/i.test(q);

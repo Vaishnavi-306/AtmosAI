@@ -1,6 +1,6 @@
 export const translations = {
   en: {
-    appTitle: "WeatherGPT",
+    appTitle: "AtmosAI",
     tagline: "AI-Powered Multilingual Weather Assistant",
     searchPlaceholder: "Search city (e.g. Pune, Mumbai, Delhi)...",
     useCurrentLocation: "Use GPS Location",
@@ -22,7 +22,7 @@ export const translations = {
     severeAlerts: "Severe Weather Alerts",
     noAlerts: "No active severe alerts for this region.",
     safetyInstruction: "Safety Advisory",
-    aiAssistant: "WeatherGPT Assistant",
+    aiAssistant: "AtmosAI Assistant",
     askAI: "Ask AI Assistant",
     chatPlaceholder: "Ask about weather, rain, outfits, farming, or travel...",
     send: "Send",
@@ -36,7 +36,7 @@ export const translations = {
     speechNotSupported: "Speech recognition not supported in this browser.",
   },
   hi: {
-    appTitle: "WeatherGPT",
+    appTitle: "AtmosAI",
     tagline: "एआई-संचालित बहुभाषी मौसम एवं चेतावनी सहायक",
     searchPlaceholder: "शहर खोजें (उदा: पुणे, मुंबई, दिल्ली)...",
     useCurrentLocation: "जीपीएस स्थान का उपयोग करें",
@@ -58,7 +58,7 @@ export const translations = {
     severeAlerts: "मौसम चेतावनी और अलर्ट",
     noAlerts: "इस क्षेत्र के लिए कोई गंभीर चेतावनी नहीं है।",
     safetyInstruction: "सुरक्षा सलाह",
-    aiAssistant: "WeatherGPT सहायक",
+    aiAssistant: "AtmosAI सहायक",
     askAI: "एआई सहायक से पूछें",
     chatPlaceholder: "मौसम, वर्षा, खेती, यात्रा या पहनावे के बारे में पूछें...",
     send: "भेजें",
@@ -72,7 +72,7 @@ export const translations = {
     speechNotSupported: "इस ब्राउज़र में वॉयस इनपुट समर्थित नहीं है।",
   },
   mr: {
-    appTitle: "WeatherGPT",
+    appTitle: "AtmosAI",
     tagline: "एआय-सक्षम बहुभाषिक हवामान आणि अलर्ट सहाय्यक",
     searchPlaceholder: "शहर शोधा (उदा: पुणे, मुंबई, नाशिक)...",
     useCurrentLocation: "जीपीएस स्थान वापरा",
@@ -94,7 +94,7 @@ export const translations = {
     severeAlerts: "हवामान इशारा व सूचना",
     noAlerts: "सध्या या भागासाठी कोणताही तीव्र हवामान इशारा नाही.",
     safetyInstruction: "सुरक्षा मार्गदर्शक",
-    aiAssistant: "WeatherGPT सहाय्यक",
+    aiAssistant: "AtmosAI सहाय्यक",
     askAI: "एआय सहाय्यकाला विचारा",
     chatPlaceholder: "हवामान, पाऊस, शेती सल्ला किंवा प्रवासाबद्दल विचारा...",
     send: "पाठवा",

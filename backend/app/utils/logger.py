@@ -1,7 +1,7 @@
 import logging
 import sys
 
-def setup_logger(name: str = "weathergpt") -> logging.Logger:
+def setup_logger(name: str = "atmosai") -> logging.Logger:
     logger = logging.getLogger(name)
     if not logger.handlers:
         handler = logging.StreamHandler(sys.stdout)
