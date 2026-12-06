@@ -100,6 +100,33 @@ test('accessibility contrast, heading hierarchy, layout stacking, and security h
   const hdrs = JSON.stringify(vercelJson.headers || []);
   assert.ok(hdrs.includes('X-Content-Type-Options'), 'Missing X-Content-Type-Options in vercel.json');
   assert.ok(hdrs.includes('X-Frame-Options'), 'Missing X-Frame-Options in vercel.json');
+  assert.ok(hdrs.includes('Strict-Transport-Security'), 'Missing HSTS header in vercel.json');
+  assert.ok(hdrs.includes('immutable'), 'Missing immutable asset Cache-Control in vercel.json');
+
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('name="description"'), 'index.html missing SEO meta description');
+  assert.ok(indexHtml.includes('api.open-meteo.com'), 'index.html missing preconnect for Open-Meteo');
+  assert.ok(
+    indexHtml.includes('media="print"') && indexHtml.includes("this.media='all'"),
+    'index.html should load Google Fonts asynchronously without blocking render'
+  );
+  assert.ok(indexHtml.includes('name="mobile-web-app-capable"'), 'index.html missing mobile-web-app-capable meta');
+  assert.ok(fs.existsSync(path.join(ROOT, 'public/robots.txt')), 'public/robots.txt missing');
+
+  const clientJs = fs.readFileSync(path.join(ROOT, 'src/api/client.js'), 'utf8');
+  assert.ok(clientJs.includes('IS_LOCAL_HOST'), 'client.js must only default to localhost backend on local origins');
+
+  assert.ok(appJsx.includes('document.documentElement.lang = language'), 'App.jsx must sync html lang dynamically');
+  assert.ok(appJsx.includes('min-h-[48px]'), 'App.jsx mobile nav must enforce 48px touch targets');
+  assert.ok(appJsx.includes('lazy(() => import('), 'App.jsx should lazy-load secondary views and modals');
+
+  const headerJsx = fs.readFileSync(path.join(ROOT, 'src/components/Header.jsx'), 'utf8');
+  assert.ok(headerJsx.includes('mobileDropdownRef') && headerJsx.includes('desktopDropdownRef'), 'Header.jsx must isolate mobile and desktop refs');
+  assert.ok(headerJsx.includes('bg-sky-700 text-white'), 'Header active pills must meet WCAG AA contrast');
+
+  const indexCss = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+  assert.ok(indexCss.includes('prefers-reduced-motion'), 'index.css must respect prefers-reduced-motion');
+  assert.ok(indexCss.includes('.safe-area-bottom'), 'index.css must define .safe-area-bottom');
 });
 
 test('city, provider, unit, and locale helpers translate values and format IN locales', () => {

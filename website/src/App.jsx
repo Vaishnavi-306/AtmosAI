@@ -1,20 +1,21 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import CurrentWeather from './components/CurrentWeather';
 import HourlyForecast from './components/HourlyForecast';
 import DailyForecast from './components/DailyForecast';
-import ForecastView from './components/ForecastView';
 import WeatherBackground from './components/WeatherBackground';
 import AlertBanner from './components/AlertBanner';
 import SavedLocations from './components/SavedLocations';
-import AIChatModal from './components/AIChatModal';
-import CityComparison from './components/CityComparison';
-import LocationModal from './components/LocationModal';
 import { api } from './api/client';
-import { translations } from './i18n/translations';
+import { translations, localizeCityName } from './i18n/translations';
 import { 
   Loader2, AlertCircle, RefreshCw, Home, MapPin, Sparkles, Scale, Languages, Calendar 
 } from 'lucide-react';
+
+const ForecastView = lazy(() => import('./components/ForecastView'));
+const AIChatModal = lazy(() => import('./components/AIChatModal'));
+const CityComparison = lazy(() => import('./components/CityComparison'));
+const LocationModal = lazy(() => import('./components/LocationModal'));
 
 export default function App() {
   const [theme, setTheme] = useState(() => {
@@ -120,6 +121,17 @@ export default function App() {
   };
 
   useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#0b1120' : '#e0f2fe');
+    }
+  }, [isDark]);
+
+  useEffect(() => {
     fetchWeatherData(currentCity);
   }, [currentCity, language]);
 
@@ -196,8 +208,11 @@ export default function App() {
         {/* Loading Spinner */}
         {isLoading && (
           <div role="status" aria-live="polite" className="py-24 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-10 h-10 text-sky-500 animate-spin" />
-            <p className={`text-sm font-medium animate-pulse ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            <h1 className="sr-only">
+              {t.appTitle} — {localizeCityName(currentCity?.name, language) || t.selectCity}
+            </h1>
+            <Loader2 className="w-10 h-10 text-sky-500 animate-spin" aria-hidden="true" />
+            <p className={`text-sm font-medium animate-pulse ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
               {t.loadingWeather}
             </p>
           </div>
@@ -208,13 +223,16 @@ export default function App() {
           <div role="alert" className={`border rounded-3xl p-8 text-center max-w-md mx-auto space-y-4 ${
             isDark ? 'bg-rose-950/40 border-rose-800/60' : 'bg-rose-50 border-rose-200'
           }`}>
-            <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
+            <h1 className="sr-only">
+              {t.appTitle} — {localizeCityName(currentCity?.name, language) || t.selectCity}
+            </h1>
+            <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" aria-hidden="true" />
             <p className={`text-sm ${isDark ? 'text-rose-200' : 'text-rose-800'}`}>{error}</p>
             <button
               onClick={() => fetchWeatherData(currentCity)}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 mx-auto transition-colors shadow-md"
+              className="px-4 py-2.5 min-h-[44px] bg-rose-700 hover:bg-rose-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 mx-auto transition-colors shadow-md"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
               <span>{t.retry}</span>
             </button>
           </div>
@@ -225,15 +243,17 @@ export default function App() {
           <>
             {activeView === 'forecast' ? (
               /* Screen 2 (Dark) / Screen 4 (Light): Detailed 7-Day Forecast View */
-              <ForecastView
-                weather={weather}
-                forecast={forecast}
-                language={language}
-                theme={theme}
-                onBack={() => setActiveView('home')}
-                onOpenLocationModal={() => setIsLocationModalOpen(true)}
-                onOpenAI={() => setIsChatOpen(true)}
-              />
+              <Suspense fallback={null}>
+                <ForecastView
+                  weather={weather}
+                  forecast={forecast}
+                  language={language}
+                  theme={theme}
+                  onBack={() => setActiveView('home')}
+                  onOpenLocationModal={() => setIsLocationModalOpen(true)}
+                  onOpenAI={() => setIsChatOpen(true)}
+                />
+              </Suspense>
             ) : (
               /* Screen 1 (Dark) / Screen 3 (Light): Modern Weather Home Dashboard */
               <>
@@ -289,40 +309,52 @@ export default function App() {
       </footer>
 
       {/* Select Location Modal */}
-      <LocationModal
-        isOpen={isLocationModalOpen}
-        onClose={() => setIsLocationModalOpen(false)}
-        currentCity={currentCity}
-        onSelectCity={handleSelectCity}
-        onUseGPS={handleUseCurrentLocation}
-        language={language}
-        theme={theme}
-      />
+      {isLocationModalOpen && (
+        <Suspense fallback={null}>
+          <LocationModal
+            isOpen={isLocationModalOpen}
+            onClose={() => setIsLocationModalOpen(false)}
+            currentCity={currentCity}
+            onSelectCity={handleSelectCity}
+            onUseGPS={handleUseCurrentLocation}
+            language={language}
+            theme={theme}
+          />
+        </Suspense>
+      )}
 
       {/* AI Assistant Modal */}
-      <AIChatModal
-        isOpen={isChatOpen}
-        onClose={() => setIsChatOpen(false)}
-        selectedCity={currentCity}
-        weather={weather}
-        forecast={forecast}
-        isWeatherLoading={isLoading}
-        weatherError={error}
-        language={language}
-        theme={theme}
-      />
+      {isChatOpen && (
+        <Suspense fallback={null}>
+          <AIChatModal
+            isOpen={isChatOpen}
+            onClose={() => setIsChatOpen(false)}
+            selectedCity={currentCity}
+            weather={weather}
+            forecast={forecast}
+            isWeatherLoading={isLoading}
+            weatherError={error}
+            language={language}
+            theme={theme}
+          />
+        </Suspense>
+      )}
 
       {/* City Comparison Modal */}
-      <CityComparison
-        isOpen={isCompareOpen}
-        onClose={() => setIsCompareOpen(false)}
-        language={language}
-        theme={theme}
-      />
+      {isCompareOpen && (
+        <Suspense fallback={null}>
+          <CityComparison
+            isOpen={isCompareOpen}
+            onClose={() => setIsCompareOpen(false)}
+            language={language}
+            theme={theme}
+          />
+        </Suspense>
+      )}
 
       {/* Mobile Bottom Navigation Bar */}
       <nav aria-label="Mobile navigation" className={`md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-xl border-t px-2 py-1.5 flex items-center justify-around shadow-2xl safe-area-bottom transition-all duration-300 ${
-        isDark ? 'bg-slate-950/90 border-slate-800/80 text-slate-400' : 'bg-white/90 border-sky-200/80 text-slate-600'
+        isDark ? 'bg-slate-950/95 border-slate-800/80 text-slate-300' : 'bg-white/95 border-sky-200/80 text-slate-700'
       }`}>
         {/* Home Tab */}
         <button
@@ -332,10 +364,10 @@ export default function App() {
           }}
           aria-current={activeView === 'home' ? 'page' : undefined}
           aria-label="Home weather view"
-          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] min-h-[44px] ${
+          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[48px] min-h-[48px] ${
             activeView === 'home'
-              ? 'text-sky-500 font-bold scale-105'
-              : isDark ? 'hover:text-slate-200' : 'hover:text-slate-900'
+              ? isDark ? 'text-sky-400 font-bold scale-105' : 'text-sky-700 font-bold scale-105'
+              : isDark ? 'hover:text-white' : 'hover:text-slate-950'
           }`}
         >
           <Home className="w-5 h-5" aria-hidden="true" />
@@ -352,13 +384,13 @@ export default function App() {
           }}
           aria-current={activeView === 'forecast' ? 'page' : undefined}
           aria-label="7-Day forecast view"
-          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] min-h-[44px] ${
+          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[48px] min-h-[48px] ${
             activeView === 'forecast'
-              ? 'text-sky-500 font-bold scale-105'
-              : isDark ? 'hover:text-slate-200' : 'hover:text-slate-900'
+              ? isDark ? 'text-sky-400 font-bold scale-105' : 'text-sky-700 font-bold scale-105'
+              : isDark ? 'hover:text-white' : 'hover:text-slate-950'
           }`}
         >
-          <Calendar className="w-5 h-5" />
+          <Calendar className="w-5 h-5" aria-hidden="true" />
           <span className="text-[10px] mt-0.5">
             {language === 'hi' ? 'पूर्वानुमान' : language === 'mr' ? 'अंदाज' : 'Forecast'}
           </span>
@@ -367,22 +399,22 @@ export default function App() {
         {/* Center Featured Ask AI Button */}
         <button
           onClick={() => setIsChatOpen(true)}
-          className="flex flex-col items-center justify-center -mt-5 bg-gradient-to-tr from-sky-500 via-indigo-600 to-sky-400 text-white rounded-full p-3.5 shadow-xl shadow-sky-500/40 border-2 border-white/20 active:scale-90 transition-transform hover:scale-105"
+          className="flex flex-col items-center justify-center -mt-5 bg-gradient-to-tr from-sky-600 via-indigo-600 to-sky-700 text-white rounded-full p-3.5 min-w-[52px] min-h-[52px] shadow-xl shadow-sky-500/40 border-2 border-white/25 active:scale-90 transition-transform hover:scale-105"
           aria-label="Ask AI Assistant"
           title="Ask AI Assistant"
         >
-          <Sparkles className="w-6 h-6 animate-pulse" />
+          <Sparkles className="w-6 h-6 animate-pulse" aria-hidden="true" />
         </button>
 
         {/* Location Picker Tab */}
         <button
           onClick={() => setIsLocationModalOpen(true)}
           aria-label={t.selectLocation}
-          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] ${
-            isDark ? 'hover:text-amber-400' : 'hover:text-amber-600'
+          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[48px] min-h-[48px] ${
+            isDark ? 'hover:text-amber-300' : 'hover:text-amber-700'
           }`}
         >
-          <MapPin className="w-5 h-5 text-amber-500" aria-hidden="true" />
+          <MapPin className={`w-5 h-5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} aria-hidden="true" />
           <span className="text-[10px] font-medium mt-0.5">
             {language === 'hi' ? 'स्थान' : language === 'mr' ? 'स्थान' : 'Location'}
           </span>
@@ -392,11 +424,11 @@ export default function App() {
         <button
           onClick={() => setIsCompareOpen(true)}
           aria-label={t.compareCities}
-          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] ${
-            isDark ? 'hover:text-indigo-400' : 'hover:text-indigo-600'
+          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[48px] min-h-[48px] ${
+            isDark ? 'hover:text-indigo-300' : 'hover:text-indigo-700'
           }`}
         >
-          <Scale className="w-5 h-5 text-indigo-500" aria-hidden="true" />
+          <Scale className={`w-5 h-5 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`} aria-hidden="true" />
           <span className="text-[10px] font-medium mt-0.5">
             {language === 'hi' ? 'तुलना' : language === 'mr' ? 'तुलना' : 'Compare'}
           </span>
@@ -409,11 +441,11 @@ export default function App() {
             handleLanguageChange(nextLang);
           }}
           aria-label={`Cycle language (current ${language})`}
-          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[45px] ${
-            isDark ? 'hover:text-sky-400' : 'hover:text-sky-600'
+          className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[48px] min-h-[48px] ${
+            isDark ? 'hover:text-sky-300' : 'hover:text-sky-700'
           }`}
         >
-          <Languages className="w-5 h-5 text-sky-500" aria-hidden="true" />
+          <Languages className={`w-5 h-5 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />
           <span className="text-[10px] font-bold mt-0.5 uppercase tracking-wide">
             {language}
           </span>

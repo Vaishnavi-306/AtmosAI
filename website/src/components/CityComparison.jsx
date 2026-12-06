@@ -71,7 +71,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
           <button
             onClick={onClose}
             aria-label={t.closeLabel}
-            className="p-2 text-slate-400 hover:text-sky-500 rounded-xl"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-sky-500 rounded-xl"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -80,7 +80,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
         {/* Inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
           <div>
-            <label htmlFor="compare-city-a" className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityA}</label>
+            <label htmlFor="compare-city-a" className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.cityA}</label>
             <input
               id="compare-city-a"
               type="text"
@@ -92,7 +92,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
             />
           </div>
           <div>
-            <label htmlFor="compare-city-b" className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityB}</label>
+            <label htmlFor="compare-city-b" className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.cityB}</label>
             <input
               id="compare-city-b"
               type="text"

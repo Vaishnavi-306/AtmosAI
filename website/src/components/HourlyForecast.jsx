@@ -19,10 +19,10 @@ export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Clock className="w-4 h-4 text-sky-500" />
+          <Clock className={`w-4 h-4 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />
           <h2 className="text-base font-bold tracking-tight">{t.hourlyForecast}</h2>
         </div>
-        <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+        <span className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
           {t.next24Hours}
         </span>
       </div>
@@ -37,7 +37,7 @@ export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
                 : 'bg-white/90 hover:bg-sky-50/90 border-sky-200 text-slate-800 shadow-sm'
             }`}
           >
-            <span className={`text-xs font-semibold mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <span className={`text-xs font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {idx === 0 ? t.today : formatLocalizedTime(item.time, language, { hour: 'numeric', hour12: true })}
             </span>
 
@@ -50,12 +50,12 @@ export default function HourlyForecast({ hourly, language, theme = 'dark' }) {
             </span>
 
             {item.precipitation_probability !== null && item.precipitation_probability > 0 ? (
-              <span className="text-[11px] font-bold text-sky-500 mt-1 flex items-center gap-0.5">
-                <CloudRain className="w-2.5 h-2.5" />
+              <span className={`text-[11px] font-bold mt-1 flex items-center gap-0.5 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>
+                <CloudRain className="w-2.5 h-2.5" aria-hidden="true" />
                 {fmtNum(Math.round(item.precipitation_probability))}%
               </span>
             ) : (
-              <span className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{fmtNum(0)}%</span>
+              <span className={`text-[11px] mt-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{fmtNum(0)}%</span>
             )}
           </div>
         ))}

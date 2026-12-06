@@ -26,7 +26,8 @@ export default function Header({
   const [suggestions, setSuggestions] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
-  const dropdownRef = useRef(null);
+  const mobileDropdownRef = useRef(null);
+  const desktopDropdownRef = useRef(null);
 
   const t = translations[language] || translations.en;
 
@@ -56,7 +57,9 @@ export default function Header({
   // Click outside to close dropdown
   useEffect(() => {
     function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      const inMobile = mobileDropdownRef.current && mobileDropdownRef.current.contains(event.target);
+      const inDesktop = desktopDropdownRef.current && desktopDropdownRef.current.contains(event.target);
+      if (!inMobile && !inDesktop) {
         setShowDropdown(false);
       }
     }
@@ -107,10 +110,12 @@ export default function Header({
             aria-label="AtmosAI Home"
             onClick={() => onSelectView ? onSelectView('home') : onSelectCity({ name: currentCity?.name || 'Pune', latitude: currentCity?.latitude || 18.5204, longitude: currentCity?.longitude || 73.8567 })}
           >
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 text-white">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-700 flex items-center justify-center shadow-md shadow-sky-500/20 text-white">
               <CloudSun className="w-5 h-5 animate-pulse" aria-hidden="true" />
             </div>
-            <span className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
+            <span className={`text-lg font-extrabold tracking-tight bg-gradient-to-r bg-clip-text text-transparent ${
+              isDark ? 'from-sky-400 to-indigo-400' : 'from-sky-700 to-indigo-700'
+            }`}>
               AtmosAI
             </span>
           </button>
@@ -118,14 +123,15 @@ export default function Header({
           {/* Location Chip Button (Opens Location Modal) */}
           <button
             onClick={onOpenLocationModal}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold max-w-[130px] truncate transition-colors ${
+            aria-label={t.changeLocation}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded-xl border text-xs font-semibold max-w-[130px] truncate transition-colors ${
               isDark
-                ? 'bg-slate-800/90 border-slate-700 text-slate-200'
-                : 'bg-sky-50 border-sky-200 text-slate-700'
+                ? 'bg-slate-800/90 border-slate-700 text-slate-100'
+                : 'bg-sky-50 border-sky-200 text-slate-800'
             }`}
             title={t.changeLocation}
           >
-            <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+            <MapPin className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />
             <span className="truncate">{localizeCityName(currentCity?.name, language) || t.selectCity}</span>
           </button>
 
@@ -150,10 +156,10 @@ export default function Header({
                   onClick={() => onLanguageChange(lang.code)}
                   aria-label={`Switch language to ${lang.full}`}
                   aria-pressed={language === lang.code}
-                  className={`px-1.5 py-1 text-[11px] rounded-lg font-bold transition-all ${
+                  className={`min-w-[34px] min-h-[38px] px-2 py-1.5 text-xs rounded-lg font-bold transition-all flex items-center justify-center ${
                     language === lang.code
-                      ? 'bg-sky-500 text-white shadow-sm'
-                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-800'
+                      ? 'bg-sky-700 text-white shadow-sm'
+                      : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
                   }`}
                 >
                   {lang.label}
@@ -164,30 +170,32 @@ export default function Header({
         </div>
 
         {/* Mobile Search & View Tabs Row (< md) */}
-        <div className="block md:hidden pb-3 space-y-2 relative" ref={dropdownRef}>
+        <div className="block md:hidden pb-3 space-y-2 relative" ref={mobileDropdownRef}>
           {/* View Switcher Tabs (Today vs 7-Day Forecast) */}
           {onSelectView && (
             <div className="flex items-center justify-center p-1 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-xs font-bold gap-1">
               <button
                 onClick={() => onSelectView('home')}
-                className={`flex-1 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                aria-pressed={activeView === 'home'}
+                className={`flex-1 py-2 min-h-[44px] rounded-xl transition-all flex items-center justify-center gap-1.5 ${
                   activeView === 'home'
-                    ? 'bg-sky-500 text-white shadow-sm'
-                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-700 text-white shadow-sm'
+                    : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-950'
                 }`}
               >
-                <Home className="w-3.5 h-3.5" />
+                <Home className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{language === 'hi' ? 'आज का मौसम' : language === 'mr' ? 'आजचे हवामान' : 'Today'}</span>
               </button>
               <button
                 onClick={() => onSelectView('forecast')}
-                className={`flex-1 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                aria-pressed={activeView === 'forecast'}
+                className={`flex-1 py-2 min-h-[44px] rounded-xl transition-all flex items-center justify-center gap-1.5 ${
                   activeView === 'forecast'
-                    ? 'bg-sky-500 text-white shadow-sm'
-                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-700 text-white shadow-sm'
+                    : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-950'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5" />
+                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{language === 'hi' ? '7-दिवसीय पूर्वानुमान' : language === 'mr' ? '७-दिवसीय अंदाज' : '7-Day Forecast'}</span>
               </button>
             </div>
@@ -195,7 +203,7 @@ export default function Header({
 
           {/* Search Bar Input */}
           <div className="relative">
-            <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+            <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`} aria-hidden="true" />
             <input
               type="text"
               value={query}
@@ -203,26 +211,27 @@ export default function Header({
               onKeyDown={handleKeyDown}
               placeholder={t.searchPlaceholder}
               aria-label={t.searchPlaceholder}
-              className={`w-full text-sm rounded-xl pl-10 pr-10 py-2 border focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all ${
+              className={`w-full text-sm rounded-xl pl-10 pr-12 py-2.5 min-h-[44px] border focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all ${
                 isDark
-                  ? 'bg-slate-800/90 border-slate-700/80 text-slate-100 placeholder:text-slate-500'
-                  : 'bg-white border-sky-200 text-slate-800 placeholder:text-slate-400 shadow-sm'
+                  ? 'bg-slate-800/90 border-slate-700/80 text-slate-100 placeholder:text-slate-400'
+                  : 'bg-white border-sky-200 text-slate-900 placeholder:text-slate-500 shadow-sm'
               }`}
             />
             {isSearching ? (
-              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-500 animate-spin" />
+              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-500 animate-spin" aria-hidden="true" />
             ) : (
               <button
                 type="button"
                 onClick={onUseLocation}
+                aria-label={t.useCurrentLocation}
                 title={t.useCurrentLocation}
                 disabled={isLoadingLocation}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-sky-500 rounded-lg hover:bg-slate-700/30 transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-sky-500 rounded-lg hover:bg-slate-700/30 transition-colors"
               >
                 {isLoadingLocation ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-sky-500" />
+                  <Loader2 className="w-4 h-4 animate-spin text-sky-500" aria-hidden="true" />
                 ) : (
-                  <Navigation className="w-4 h-4 text-sky-500" />
+                  <Navigation className={`w-4 h-4 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />
                 )}
               </button>
             )}
@@ -280,14 +289,18 @@ export default function Header({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
+                <span className={`text-xl font-extrabold tracking-tight bg-gradient-to-r bg-clip-text text-transparent ${
+                  isDark ? 'from-sky-400 to-indigo-400' : 'from-sky-700 to-indigo-700'
+                }`}>
                   AtmosAI
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-500 border border-sky-500/30">
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 ${
+                  isDark ? 'text-sky-300' : 'text-sky-800'
+                }`}>
                   AI
                 </span>
               </div>
-              <p className={`text-xs hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`text-xs hidden sm:block ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {t.tagline}
               </p>
             </div>
@@ -305,8 +318,8 @@ export default function Header({
                 aria-pressed={activeView === 'home'}
                 className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
                   activeView === 'home'
-                    ? 'bg-sky-500 text-white shadow-md'
-                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-700 text-white shadow-md'
+                    : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 <Home className="w-4 h-4" aria-hidden="true" />
@@ -317,8 +330,8 @@ export default function Header({
                 aria-pressed={activeView === 'forecast'}
                 className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
                   activeView === 'forecast'
-                    ? 'bg-sky-500 text-white shadow-md'
-                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-700 text-white shadow-md'
+                    : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 <Calendar className="w-4 h-4" aria-hidden="true" />
@@ -328,7 +341,7 @@ export default function Header({
           )}
 
           {/* Desktop Search Bar */}
-          <div className="relative flex-1 max-w-sm" ref={dropdownRef}>
+          <div className="relative flex-1 max-w-sm" ref={desktopDropdownRef}>
             <div className="relative">
               <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
               <input
@@ -441,7 +454,7 @@ export default function Header({
             {/* AI Assistant Button */}
             <button
               onClick={onOpenChat}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-md shadow-sky-500/20 transition-all hover:scale-105"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white shadow-md shadow-sky-500/20 transition-all hover:scale-105"
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               <span>{t.askAI}</span>
@@ -453,7 +466,7 @@ export default function Header({
                 isDark ? 'bg-slate-800/90 border-slate-700/80' : 'bg-white border-sky-200 shadow-sm'
               }`}
             >
-              <Globe className={`w-3.5 h-3.5 ml-1.5 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} aria-hidden="true" />
+              <Globe className={`w-3.5 h-3.5 ml-1.5 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`} aria-hidden="true" />
               {[
                 { code: 'en', label: 'EN', full: 'English' },
                 { code: 'hi', label: 'हिं', full: 'Hindi' },
@@ -466,8 +479,8 @@ export default function Header({
                   aria-pressed={language === lang.code}
                   className={`px-2 py-1 text-xs rounded-lg font-semibold transition-all ${
                     language === lang.code
-                      ? 'bg-sky-500 text-white shadow-sm'
-                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-800'
+                      ? 'bg-sky-700 text-white shadow-sm'
+                      : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
                   }`}
                 >
                   {lang.label}

@@ -64,30 +64,31 @@ export default function CurrentWeather({
             </h1>
             <button
               onClick={onOpenLocationModal}
-              className={`text-xs px-2.5 py-1 rounded-xl font-bold transition-all flex items-center gap-1 shadow-sm ${
+              className={`text-xs px-3 py-1.5 min-h-[40px] rounded-xl font-bold transition-all flex items-center gap-1 shadow-sm ${
                 isDark
                   ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40'
-                  : 'bg-sky-100 hover:bg-sky-200 text-sky-700 border border-sky-300'
+                  : 'bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300'
               }`}
               title={t.changeLocation}
+              aria-label={t.changeLocation}
             >
-              <MapPin className="w-3 h-3 text-sky-500" />
+              <MapPin className={`w-3.5 h-3.5 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />
               <span>{t.changeBtn}</span>
             </button>
             <span
-              className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
+              className={`text-[11px] px-2.5 py-1 rounded-full font-medium ${
                 isDark
-                  ? 'bg-slate-700/60 text-slate-300 border border-slate-600/40'
-                  : 'bg-sky-100/80 text-sky-800 border border-sky-200'
+                  ? 'bg-slate-700/70 text-slate-200 border border-slate-600/50'
+                  : 'bg-sky-100/90 text-sky-900 border border-sky-200'
               }`}
             >
               {displayProvider}
             </span>
           </div>
 
-          <p className={`text-xs font-medium mt-1 flex items-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <p className={`text-xs font-medium mt-1 flex items-center gap-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             <span>{todayDateStr}</span>
-            <span>•</span>
+            <span aria-hidden="true">•</span>
             <span>{formatLocalizedTime(weather.observation_time, language)}</span>
           </p>
         </div>
@@ -96,24 +97,24 @@ export default function CurrentWeather({
           {onOpenForecast && (
             <button
               onClick={onOpenForecast}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all ${
                 isDark
                   ? 'bg-slate-700/60 hover:bg-slate-700 text-slate-200 border border-slate-600/50'
-                  : 'bg-white hover:bg-sky-50 text-slate-700 border border-sky-200 shadow-sm'
+                  : 'bg-white hover:bg-sky-50 text-slate-800 border border-sky-200 shadow-sm'
               }`}
               title={t.viewSevenDayForecast}
             >
-              <Calendar className="w-3.5 h-3.5 text-sky-500" />
+              <Calendar className={`w-3.5 h-3.5 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />
               <span>{language === 'hi' ? 'पूर्वानुमान' : language === 'mr' ? 'अंदाज' : 'Forecast'}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
 
           <button
             onClick={onOpenAI}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-semibold shadow-md shadow-sky-500/20 transition-all hover:scale-105"
+            className="flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-sky-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white text-xs font-semibold shadow-md shadow-sky-500/20 transition-all hover:scale-105"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.askAI}</span>
           </button>
         </div>
@@ -143,7 +144,7 @@ export default function CurrentWeather({
               >
                 {fmtNum(Math.round(weather.temperature))}
               </span>
-              <span className="text-3xl sm:text-4xl font-light text-sky-500 ml-1">°C</span>
+              <span className={`text-3xl sm:text-4xl font-light ml-1 ${isDark ? 'text-sky-400' : 'text-sky-700'}`}>°C</span>
             </div>
             <p className={`text-base sm:text-lg font-semibold mt-1 capitalize ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
               {weather.weather_description}
@@ -163,7 +164,7 @@ export default function CurrentWeather({
               <Thermometer className="w-5 h-5" />
             </div>
             <div>
-              <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.feelsLike}</p>
+              <p className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.feelsLike}</p>
               <p className="text-base font-bold">{fmtNum(Math.round(weather.apparent_temperature))}°C</p>
             </div>
           </div>
@@ -181,8 +182,8 @@ export default function CurrentWeather({
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.humidity}</span>
-            <Droplets className="w-4 h-4 text-sky-500" />
+            <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.humidity}</span>
+            <Droplets className="w-4 h-4 text-sky-500" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold">
             {weather.relative_humidity !== null ? `${fmtNum(weather.relative_humidity)}%` : '--'}
@@ -198,8 +199,8 @@ export default function CurrentWeather({
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.wind}</span>
-            <Wind className="w-4 h-4 text-teal-500" />
+            <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.wind}</span>
+            <Wind className="w-4 h-4 text-teal-500" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold">
             {weather.wind_speed !== null ? `${fmtNum(weather.wind_speed, { maximumFractionDigits: 1 })} ${t.unitKmh}` : '--'}
@@ -215,8 +216,8 @@ export default function CurrentWeather({
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.precipitation}</span>
-            <CloudRain className="w-4 h-4 text-indigo-500" />
+            <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.precipitation}</span>
+            <CloudRain className="w-4 h-4 text-indigo-500" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold">
             {weather.precipitation !== null ? `${fmtNum(weather.precipitation, { maximumFractionDigits: 1 })} ${t.unitMm}` : `${fmtNum(0)} ${t.unitMm}`}
@@ -232,8 +233,8 @@ export default function CurrentWeather({
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.pressure}</span>
-            <Gauge className="w-4 h-4 text-violet-500" />
+            <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.pressure}</span>
+            <Gauge className="w-4 h-4 text-violet-500" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold">
             {weather.surface_pressure !== null ? `${fmtNum(Math.round(weather.surface_pressure))} ${t.unitHpa}` : '--'}
@@ -249,8 +250,8 @@ export default function CurrentWeather({
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.sunrise}</span>
-            <Sunrise className="w-4 h-4 text-amber-500" />
+            <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.sunrise}</span>
+            <Sunrise className="w-4 h-4 text-amber-500" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold">
             {formatLocalizedTime(weather.sunrise, language)}
@@ -266,8 +267,8 @@ export default function CurrentWeather({
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.sunset}</span>
-            <Sunset className="w-4 h-4 text-orange-500" />
+            <span className={`text-xs font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{t.sunset}</span>
+            <Sunset className="w-4 h-4 text-orange-500" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold">
             {formatLocalizedTime(weather.sunset, language)}

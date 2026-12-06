@@ -414,12 +414,12 @@ export default function AIChatModal({
               onClick={toggleListening}
               aria-label={t.voiceInput}
               aria-pressed={isListening}
-              className={`p-2.5 rounded-xl border transition-all ${
+              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-all ${
                 isListening
-                  ? 'bg-rose-500 text-white border-rose-400 animate-pulse'
+                  ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
                   : isDark
-                    ? 'bg-slate-800 text-slate-400 hover:text-white border-slate-700'
-                    : 'bg-sky-50 text-slate-600 hover:text-slate-900 border-sky-200'
+                    ? 'bg-slate-800 text-slate-300 hover:text-white border-slate-700'
+                    : 'bg-sky-50 text-slate-700 hover:text-slate-900 border-sky-200'
               }`}
               title={t.voiceInput}
             >
@@ -432,7 +432,7 @@ export default function AIChatModal({
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.chatPlaceholder}
               aria-label={t.chatPlaceholder}
-              className={`flex-1 text-sm rounded-xl px-4 py-2.5 border focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 ${
+              className={`flex-1 min-h-[44px] text-sm rounded-xl px-4 py-2.5 border focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 ${
                 isDark
                   ? 'bg-slate-800 text-slate-100 border-slate-700'
                   : 'bg-sky-50 text-slate-900 border-sky-200'
@@ -443,7 +443,7 @@ export default function AIChatModal({
               type="submit"
               disabled={!input.trim() || isLoading}
               aria-label={t.send}
-              className="p-2.5 bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white rounded-xl shadow-md transition-all"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-sky-700 hover:bg-sky-600 disabled:opacity-50 text-white rounded-xl shadow-md transition-all"
             >
               <Send className="w-5 h-5" aria-hidden="true" />
             </button>

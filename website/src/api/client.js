@@ -12,7 +12,17 @@ import {
   localizeDisplayDigits,
 } from '../i18n/translations.js';
 
-const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) || 'http://localhost:8000/api/v1';
+const HAS_EXPLICIT_BACKEND =
+  typeof import.meta !== 'undefined' &&
+  Boolean(import.meta.env && import.meta.env.VITE_API_BASE_URL);
+const IS_LOCAL_HOST =
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const BASE_URL = HAS_EXPLICIT_BACKEND
+  ? import.meta.env.VITE_API_BASE_URL
+  : IS_LOCAL_HOST
+  ? 'http://localhost:8000/api/v1'
+  : '';
 
 // WMO Weather Interpretation Codes translated to English, Hindi, and Marathi
 const WMO_DESCRIPTIONS = {
@@ -51,6 +61,9 @@ function requestWithTimeout(url, options = {}, timeoutMs = 12000) {
 }
 
 async function request(endpoint, options = {}) {
+  if (!BASE_URL) {
+    throw new Error('Backend URL not configured; using direct meteorological fallback.');
+  }
   const url = `${BASE_URL.replace(/\/$/, '')}/${endpoint.replace(/^\//, '')}`;
   const config = {
     headers: {

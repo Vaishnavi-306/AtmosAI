@@ -36,14 +36,14 @@ export default function ForecastView({
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className={`p-2.5 rounded-2xl transition-all duration-200 flex items-center gap-2 font-bold text-xs shadow-sm hover:scale-105 ${
+            className={`px-3 py-2 min-h-[40px] rounded-2xl transition-all duration-200 flex items-center gap-2 font-bold text-xs shadow-sm hover:scale-105 ${
               isDark
                 ? 'bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700'
-                : 'bg-white hover:bg-sky-50 text-sky-600 border border-sky-200'
+                : 'bg-white hover:bg-sky-50 text-sky-700 border border-sky-200'
             }`}
             title="Back to Today's Weather"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>{language === 'hi' ? 'मुख्य पृष्ठ' : language === 'mr' ? 'मुख्य पान' : 'Today'}</span>
           </button>
 
@@ -54,13 +54,14 @@ export default function ForecastView({
               </h1>
               <button
                 onClick={onOpenLocationModal}
-                className="p-1 text-sky-500 hover:text-sky-400 rounded-lg"
+                aria-label={t.changeLocation}
+                className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg ${isDark ? 'text-sky-400 hover:text-sky-300' : 'text-sky-700 hover:text-sky-600'}`}
                 title={t.changeLocation}
               >
-                <MapPin className="w-4 h-4" />
+                <MapPin className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
-            <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <p className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {todayDateStr} • {t.extendedForecastSub}
             </p>
           </div>
@@ -68,9 +69,9 @@ export default function ForecastView({
 
         <button
           onClick={onOpenAI}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-semibold shadow-md shadow-sky-500/20 transition-all hover:scale-105"
+          className="flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-gradient-to-r from-sky-600 to-indigo-700 hover:from-sky-500 hover:to-indigo-600 text-white text-xs font-semibold shadow-md shadow-sky-500/20 transition-all hover:scale-105"
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{t.askAI}</span>
         </button>
       </div>
@@ -120,12 +121,12 @@ export default function ForecastView({
                         {isToday ? t.today : formatLocalizedDate(item.date, language)}
                       </p>
                       {isToday && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500 text-white">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-700 text-white">
                           {t.nowBadge}
                         </span>
                       )}
                     </div>
-                    <p className={`text-xs capitalize mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <p className={`text-xs capitalize mt-0.5 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                       {item.weather_description}
                     </p>
                   </div>
@@ -134,28 +135,28 @@ export default function ForecastView({
                 {/* Metrics: Precipitation & Wind */}
                 <div className="flex items-center gap-4 text-xs font-semibold">
                   <div className="flex items-center gap-1.5" title={t.precipProbTitle}>
-                    <CloudRain className="w-4 h-4 text-sky-500" />
+                    <CloudRain className={`w-4 h-4 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />
                     <span>
                       {item.precipitation_probability_max !== null && item.precipitation_probability_max > 0
                         ? `${fmtNum(Math.round(item.precipitation_probability_max))}%`
                         : `${fmtNum(0)}%`}
                     </span>
                     {item.precipitation_sum !== null && item.precipitation_sum > 0 && (
-                      <span className={`text-[11px] font-normal ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      <span className={`text-[11px] font-normal ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                         ({fmtNum(item.precipitation_sum, { maximumFractionDigits: 1 })}{t.unitMm})
                       </span>
                     )}
                   </div>
 
                   <div className="flex items-center gap-1.5" title={t.wind}>
-                    <Wind className="w-4 h-4 text-teal-500" />
+                    <Wind className="w-4 h-4 text-teal-500" aria-hidden="true" />
                     <span>{fmtNum(Math.round(item.wind_speed_max || weather?.wind_speed || 10))} {t.unitKmh}</span>
                   </div>
                 </div>
 
                 {/* Min / Max Temperature Bar */}
                 <div className="flex items-center gap-3 sm:w-48 justify-end">
-                  <span className={`text-xs font-bold w-8 text-right ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  <span className={`text-xs font-bold w-8 text-right ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                     {fmtNum(Math.round(item.temperature_min))}°
                   </span>
                   <div className={`h-2 flex-1 rounded-full overflow-hidden relative ${isDark ? 'bg-slate-700' : 'bg-sky-100'}`}>

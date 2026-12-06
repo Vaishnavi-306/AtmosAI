@@ -13,7 +13,7 @@ export default function AlertBanner({ alerts, language, theme = 'dark' }) {
           ? 'bg-emerald-950/30 border-emerald-800/40 text-emerald-300' 
           : 'bg-emerald-50 border-emerald-200 text-emerald-800 shadow-sm'
       }`}>
-        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" aria-hidden="true" />
         <p className="text-xs sm:text-sm font-medium">{t.noAlerts}</p>
       </div>
     );
@@ -28,18 +28,18 @@ export default function AlertBanner({ alerts, language, theme = 'dark' }) {
         >
           <div className="flex items-start gap-3.5">
             <div className="p-2 bg-amber-500/20 rounded-xl text-amber-400 shrink-0 mt-0.5">
-              <ShieldAlert className="w-5 h-5 animate-pulse" />
+              <ShieldAlert className="w-5 h-5 animate-pulse" aria-hidden="true" />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs uppercase font-extrabold px-2 py-0.5 rounded-md bg-amber-500/30 text-amber-300 border border-amber-500/40">
+                <span className="text-xs uppercase font-extrabold px-2 py-0.5 rounded-md bg-amber-500/30 text-amber-200 border border-amber-500/40">
                   {alert.severity}
                 </span>
-                <span className="text-xs text-amber-300/80">• {alert.source}</span>
+                <span className="text-xs text-amber-200/90">• {alert.source}</span>
               </div>
-              <h3 className="text-base font-bold text-white tracking-tight">
+              <p className="text-base font-bold text-white tracking-tight">
                 {alert.title}
-              </h3>
+              </p>
               <p className="text-xs text-amber-200/90 mt-1 leading-relaxed">
                 {alert.description}
               </p>
