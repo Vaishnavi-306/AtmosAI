@@ -353,21 +353,21 @@ class SafeAIAssistant(AIAssistantService):
         elif is_temp:
             if lang == "hi":
                 reply = (
-                    f"🌡️ {loc_name} में वर्तमान तापमान {temp}°C (महसूस {feels_like}°C) है। "
+                    f"{loc_name} में वर्तमान तापमान {temp}°C (महसूस {feels_like}°C) है। "
                     f"आसमान की स्थिति '{desc}' है, आर्द्रता {humidity}% और हवा की गति {wind} किमी/घंटा है। "
                     f"{'बाहर काफी गर्मी है, धूप से बचें और पानी पिएं।' if temp >= 32 else 'मौसम में ठंडक है, हल्के गर्म कपड़े साथ रखें।' if temp <= 16 else 'मौसम सुहावना और आरामदायक है।'}"
                 )
                 suggestions = ["क्या कल बारिश होगी?", "आज क्या पहनना चाहिए?"]
             elif lang == "mr":
                 reply = (
-                    f"🌡️ {loc_name} मध्ये सध्याचे तापमान {temp}°C (जाणवणारे {feels_like}°C) आहे. "
+                    f"{loc_name} मध्ये सध्याचे तापमान {temp}°C (जाणवणारे {feels_like}°C) आहे. "
                     f"हवामानाची स्थिती '{desc}' आहे, दमटपणा {humidity}% आणि वाऱ्याचा वेग {wind} किमी/तास आहे. "
                     f"{'बाहेर उष्णता जास्त आहे, काळजी घ्या.' if temp >= 32 else 'हवेत गारवा आहे, उबदार कपडे जवळ ठेवा.' if temp <= 16 else 'हवामान आल्हाददायक आणि सुखद आहे.'}"
                 )
                 suggestions = ["उद्या पाऊस पडेल का?", "आज कोणते कपडे घालावे?"]
             else:
                 reply = (
-                    f"🌡️ The current temperature in {loc_name} is {temp}°C (feels like {feels_like}°C) with {desc}. "
+                    f"The current temperature in {loc_name} is {temp}°C (feels like {feels_like}°C) with {desc}. "
                     f"Relative humidity is {humidity}% and wind speed is {wind} km/h. "
                     f"{'It is hot outside, stay hydrated.' if temp >= 32 else 'It is chilly, keep a warm layer handy.' if temp <= 16 else 'Thermal comfort is pleasant and comfortable.'}"
                 )
@@ -377,21 +377,21 @@ class SafeAIAssistant(AIAssistantService):
             is_good = precip == 0 and humidity < 75
             if lang == "hi":
                 reply = (
-                    f"{'☀️ हाँ! आज कपड़े बाहर सुखाने या गाड़ी धोने के लिए मौसम बहुत अच्छा है।' if is_good else '🌧️ आज कपड़े बाहर सुखाना या गाड़ी धोना उचित नहीं है।'}\n"
+                    f"{'हाँ! आज कपड़े बाहर सुखाने या गाड़ी धोने के लिए मौसम बहुत अच्छा है।' if is_good else 'आज कपड़े बाहर सुखाना या गाड़ी धोना उचित नहीं है।'}\n"
                     f"{loc_name} में तापमान {temp}°C, आर्द्रता {humidity}% और वर्षा {precip} mm है। "
                     f"{'धूप और हवा के कारण कपड़े जल्दी सूखेंगे।' if is_good else 'अधिक नमी या संभावित बारिश के कारण कपड़े देर से सूखेंगे।'}"
                 )
                 suggestions = ["वर्तमान तापमान कितना है?", "क्या कल बारिश होगी?"]
             elif lang == "mr":
                 reply = (
-                    f"{'☀️ होय! आज कपडे बाहेर वाळवण्यासाठी किंवा गाडी धुण्यासाठी उत्तम दिवस आहे.' if is_good else '🌧️ आज कपडे बाहेर वाळवणे किंवा गाडी धुणे योग्य ठरणार नाही.'}\n"
+                    f"{'होय! आज कपडे बाहेर वाळवण्यासाठी किंवा गाडी धुण्यासाठी उत्तम दिवस आहे.' if is_good else 'आज कपडे बाहेर वाळवणे किंवा गाडी धुणे योग्य ठरणार नाही.'}\n"
                     f"{loc_name} येथे तापमान {temp}°C, दमटपणा {humidity}% आणि पाऊस {precip} mm आहे. "
                     f"{'हवा कोरडी असल्याने कपडे लवकर वाळतील.' if is_good else 'दमट हवामानामुळे कपडे वाळण्यास वेळ लागेल.'}"
                 )
                 suggestions = ["सध्याचे तापमान किती आहे?", "उद्या पाऊस पडेल का?"]
             else:
                 reply = (
-                    f"{'☀️ Yes! Today is a great day to dry clothes outside or wash your car.' if is_good else '🌧️ Not recommended to dry clothes outdoors or wash your car today.'}\n"
+                    f"{'Yes! Today is a great day to dry clothes outside or wash your car.' if is_good else 'Not recommended to dry clothes outdoors or wash your car today.'}\n"
                     f"In {loc_name}, temp is {temp}°C, humidity is {humidity}%, and precipitation is {precip} mm. "
                     f"{'Good air circulation and dry conditions will allow quick drying.' if is_good else 'High humidity or rain risk will delay drying.'}"
                 )
@@ -400,39 +400,39 @@ class SafeAIAssistant(AIAssistantService):
         elif is_wind:
             if lang == "hi":
                 reply = (
-                    f"💨 {loc_name} में हवा की गति {wind} किमी/घंटा है (मौसम '{desc}')। "
-                    f"{'⚠️ काफी तेज हवा चल रही है, बाहर सतर्क रहें।' if wind > 35 else '🍃 मध्यम और ताजी हवा चल रही है।' if wind > 20 else '🍃 हवा शांत और हल्की है।'}"
+                    f"{loc_name} में हवा की गति {wind} किमी/घंटा है (मौसम '{desc}')। "
+                    f"{'काफी तेज हवा चल रही है, बाहर सतर्क रहें।' if wind > 35 else 'मध्यम और ताजी हवा चल रही है।' if wind > 20 else 'हवा शांत और हल्की है।'}"
                 )
                 suggestions = ["वर्तमान तापमान कितना है?", "आर्द्रता कितनी है?"]
             elif lang == "mr":
                 reply = (
-                    f"💨 {loc_name} मध्ये वाऱ्याचा वेग {wind} किमी/तास आहे (हवामान '{desc}')। "
-                    f"{'⚠️ जोरदार वादळी वारा सुरू आहे, सावधगिरी बाळगा.' if wind > 35 else '🍃 छान मध्यम झुळूक वाहत आहे.' if wind > 20 else '🍃 वारा अतिशय शांत आणि हलका आहे.'}"
+                    f"{loc_name} मध्ये वाऱ्याचा वेग {wind} किमी/तास आहे (हवामान '{desc}')। "
+                    f"{'जोरदार वादळी वारा सुरू आहे, सावधगिरी बाळगा.' if wind > 35 else 'छान मध्यम झुळूक वाहत आहे.' if wind > 20 else 'वारा अतिशय शांत आणि हलका आहे.'}"
                 )
                 suggestions = ["सध्याचे तापमान किती आहे?", "दमटपणा किती आहे?"]
             else:
                 reply = (
-                    f"💨 Wind conditions in {loc_name}: Speed is {wind} km/h with {desc}. "
-                    f"{'⚠️ Strong gusts detected! Exercise caution.' if wind > 35 else '🍃 Moderate, refreshing breeze present.' if wind > 20 else '🍃 Calm to gentle air movement.'}"
+                    f"Wind conditions in {loc_name}: Speed is {wind} km/h with {desc}. "
+                    f"{'Strong gusts detected! Exercise caution.' if wind > 35 else 'Moderate, refreshing breeze present.' if wind > 20 else 'Calm to gentle air movement.'}"
                 )
                 suggestions = ["What is the temperature right now?", "What is the humidity?"]
 
         elif is_humidity:
             if lang == "hi":
                 reply = (
-                    f"💧 {loc_name} में वर्तमान आर्द्रता (नमी) {humidity}% है। "
+                    f"{loc_name} में वर्तमान आर्द्रता (नमी) {humidity}% है। "
                     f"{'हवा में काफी नमी है, पसीना और चिपचिपाहट हो सकती है।' if humidity > 75 else 'हवा काफी शुष्क है, पर्याप्त पानी पिएं।' if humidity < 35 else 'नमी का स्तर सामान्य और संतुलित है।'}"
                 )
                 suggestions = ["वर्तमान तापमान कितना है?", "कपड़े सुखा सकते हैं क्या?"]
             elif lang == "mr":
                 reply = (
-                    f"💧 {loc_name} मध्ये हवेतील दमटपणा {humidity}% आहे. "
+                    f"{loc_name} मध्ये हवेतील दमटपणा {humidity}% आहे. "
                     f"{'हवामान दमट असल्याने घामाचा त्रास जाणवू शकतो.' if humidity > 75 else 'हवा कोरडी आहे, भरपूर पाणी प्या.' if humidity < 35 else 'दमटपणाचे प्रमाण सामान्य आणि संतुलित आहे.'}"
                 )
                 suggestions = ["सध्याचे तापमान किती आहे?", "बाहेर कपडे वाळवता येतील का?"]
             else:
                 reply = (
-                    f"💧 Relative humidity in {loc_name} is currently {humidity}%. "
+                    f"Relative humidity in {loc_name} is currently {humidity}%. "
                     f"{'The air is humid and muggy; expect sweating outdoors.' if humidity > 75 else 'The air is dry, stay hydrated.' if humidity < 35 else 'Balanced and comfortable relative humidity.'}"
                 )
                 suggestions = ["What is the temperature right now?", "Can I dry clothes outside?"]
@@ -441,13 +441,13 @@ class SafeAIAssistant(AIAssistantService):
             sr = weather_context.get("sunrise", "06:15")
             ss = weather_context.get("sunset", "18:30")
             if lang == "hi":
-                reply = f"🌅 {loc_name} में सूर्योदय लगभग {sr} और सूर्यास्त लगभग {ss} बजे होता है। दिन की कुल अवधि लगभग 11-12 घंटे है।"
+                reply = f"{loc_name} में सूर्योदय लगभग {sr} और सूर्यास्त लगभग {ss} बजे होता है। दिन की कुल अवधि लगभग 11-12 घंटे है।"
                 suggestions = ["वर्तमान तापमान कितना है?", "क्या कल बारिश होगी?"]
             elif lang == "mr":
-                reply = f"🌅 {loc_name} मध्ये सूर्योदय अंदाजे {sr} आणि सूर्यास्त अंदाजे {ss} वाजता होतो. दिवसाचा कालावधी सुमारे ११-१२ तास आहे."
+                reply = f"{loc_name} मध्ये सूर्योदय अंदाजे {sr} आणि सूर्यास्त अंदाजे {ss} वाजता होतो. दिवसाचा कालावधी सुमारे ११-१२ तास आहे."
                 suggestions = ["सध्याचे तापमान किती आहे?", "उद्या पाऊस पडेल का?"]
             else:
-                reply = f"🌅 Sun Schedule for {loc_name}: Sunrise is around {sr} and Sunset is around {ss}."
+                reply = f"Sun Schedule for {loc_name}: Sunrise is around {sr} and Sunset is around {ss}."
                 suggestions = ["What is the temperature right now?", "Will it rain tomorrow?"]
 
         elif is_rain:

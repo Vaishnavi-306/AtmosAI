@@ -61,3 +61,9 @@ test('website source contains no hardcoded API secrets and includes dist product
   }
   assert.ok(fs.existsSync(path.join(ROOT, 'dist/index.html')), 'Production dist/index.html missing');
 });
+
+test('client-side AI assistant responses contain no emojis', () => {
+  const clientJs = fs.readFileSync(path.join(ROOT, 'src/api/client.js'), 'utf8');
+  const emojiRe = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/u;
+  assert.ok(!emojiRe.test(clientJs), 'website/src/api/client.js must not contain emojis in AI replies');
+});

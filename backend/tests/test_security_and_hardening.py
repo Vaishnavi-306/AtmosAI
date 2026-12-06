@@ -138,10 +138,16 @@ async def test_zero_degree_celsius_is_not_treated_as_missing(client, monkeypatch
     assert data["grounded_facts"]["temperature"] == 0.0
 
 
+_EMOJI_RE = __import__("re").compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]")
+
+
 @pytest.mark.parametrize("lang,query", [
     ("en", "Will it rain tomorrow?"),
     ("hi", "क्या कल बारिश होगी?"),
     ("mr", "उद्या पाऊस पडेल का?"),
+    ("en", "What is the temperature right now?"),
+    ("hi", "वर्तमान तापमान कितना है?"),
+    ("mr", "सध्याचे तापमान किती आहे?"),
     ("en", "Give me a 5 day forecast"),
     ("hi", "5 दिन का मौसम बताओ"),
     ("mr", "पुढील ५ दिवसांचा अंदाज सांगा"),
@@ -180,6 +186,7 @@ async def test_multilingual_chat_intents(client, monkeypatch, lang, query):
     assert body["success"] is True
     assert len(body["data"]["reply"]) > 10
     assert body["data"]["language"] == lang
+    assert not _EMOJI_RE.search(body["data"]["reply"]), f"Unexpected emoji in AI reply: {body['data']['reply']}"
 
 
 def test_cache_lru_eviction_and_sqlite_roundtrip(tmp_path):
