@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(96, 165, 250, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.6);
+}
+
+/* Rain Animations */
+@keyframes rainDrop {
+  0% {
+    transform: translateY(-20px) scaleY(1);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(110vh) scaleY(1.4);
+    opacity: 0.1;
+  }
+}
+
+.raindrop {
+  position: absolute;
+  top: -20px;
+  width: 1.5px;
+  height: 24px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(186, 230, 253, 0.75));
+  pointer-events: none;
+  animation: rainDrop 1.2s linear infinite;
+}
+
+.raindrop-dark {
+  background: linear-gradient(to bottom, rgba(56, 189, 248, 0), rgba(56, 189, 248, 0.65));
+}
+
+/* Cloud Drift Animations */
+@keyframes cloudDriftSlow {
+  0% {
+    transform: translateX(-4%) translateY(0);
+  }
+  50% {
+    transform: translateX(4%) translateY(-3px);
+  }
+  100% {
+    transform: translateX(-4%) translateY(0);
+  }
+}
+
+@keyframes cloudDriftFast {
+  0% {
+    transform: translateX(6%) translateY(-2px);
+  }
+  50% {
+    transform: translateX(-6%) translateY(2px);
+  }
+  100% {
+    transform: translateX(6%) translateY(-2px);
+  }
+}
+
+.animate-cloud-slow {
+  animation: cloudDriftSlow 18s ease-in-out infinite;
+}
+
+.animate-cloud-fast {
+  animation: cloudDriftFast 12s ease-in-out infinite;
+}
+
+/* Glassmorphism Classes */
+.glass-card-dark {
+  background: rgba(30, 41, 59, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(71, 85, 105, 0.45);
+  box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.4);
+}
+
+.glass-card-light {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(186, 230, 253, 0.7);
+  box-shadow: 0 15px 35px -10px rgba(96, 165, 250, 0.18);
+}

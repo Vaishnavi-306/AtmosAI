@@ -1,0 +1,143 @@
+import React, { useState } from 'react';
+import { X, Scale, ArrowRight, Loader2, Thermometer, Droplets, Wind, CloudRain } from 'lucide-react';
+import { api } from '../api/client';
+import { translations } from '../i18n/translations';
+
+export default function CityComparison({ isOpen, onClose, language, theme = 'dark' }) {
+  const t = translations[language] || translations.en;
+  const isDark = theme === 'dark';
+
+  const [cityA, setCityA] = useState('Pune');
+  const [cityB, setCityB] = useState('Mumbai');
+  const [weatherA, setWeatherA] = useState(null);
+  const [weatherB, setWeatherB] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleCompare = async () => {
+    if (!cityA.trim() || !cityB.trim()) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const [resA, resB] = await Promise.all([
+        api.getCurrentWeather({ city: cityA.trim(), language }),
+        api.getCurrentWeather({ city: cityB.trim(), language }),
+      ]);
+      setWeatherA(resA);
+      setWeatherB(resB);
+    } catch (err) {
+      setError(err.message || 'Failed to compare cities.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+      <div className={`rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative overflow-hidden border ${
+        isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-sky-200 text-slate-800'
+      }`}>
+        
+        {/* Header */}
+        <div className={`flex items-center justify-between pb-4 border-b ${isDark ? 'border-slate-800' : 'border-sky-100'}`}>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-xl">
+              <Scale className="w-5 h-5" />
+            </div>
+            <h2 className="text-lg font-bold">{t.compareCities}</h2>
+          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-sky-500 rounded-xl">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Inputs */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+          <div>
+            <label className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityA}</label>
+            <input
+              type="text"
+              value={cityA}
+              onChange={(e) => setCityA(e.target.value)}
+              className={`w-full text-sm rounded-xl px-4 py-2.5 border focus:outline-none focus:border-indigo-500 ${
+                isDark ? 'bg-slate-800 text-white border-slate-700' : 'bg-sky-50 text-slate-900 border-sky-200'
+              }`}
+            />
+          </div>
+          <div>
+            <label className={`text-xs font-semibold mb-1 block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.cityB}</label>
+            <input
+              type="text"
+              value={cityB}
+              onChange={(e) => setCityB(e.target.value)}
+              className={`w-full text-sm rounded-xl px-4 py-2.5 border focus:outline-none focus:border-indigo-500 ${
+                isDark ? 'bg-slate-800 text-white border-slate-700' : 'bg-sky-50 text-slate-900 border-sky-200'
+              }`}
+            />
+          </div>
+        </div>
+
+        <button
+          onClick={handleCompare}
+          disabled={isLoading}
+          className="mt-4 w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
+        >
+          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Scale className="w-4 h-4" />}
+          <span>{t.compareButton}</span>
+        </button>
+
+        {error && (
+          <p className="mt-4 text-xs text-rose-400 bg-rose-950/40 border border-rose-800 p-3 rounded-xl">
+            {error}
+          </p>
+        )}
+
+        {/* Comparison Result Cards */}
+        {weatherA && weatherB && (
+          <div className="grid grid-cols-2 gap-4 mt-6">
+            {[weatherA, weatherB].map((item, idx) => (
+              <div
+                key={idx}
+                className={`p-4 rounded-2xl border ${
+                  isDark
+                    ? 'bg-slate-800/80 border-slate-700/60 text-white'
+                    : 'bg-sky-50 border-sky-200 text-slate-800 shadow-sm'
+                }`}
+              >
+                <h3 className="font-bold text-base">{item.location_name}</h3>
+                <p className={`text-xs capitalize ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{item.weather_description}</p>
+                <div className="text-3xl font-extrabold my-2">
+                  {Math.round(item.temperature)}°C
+                </div>
+
+                <div className={`space-y-1.5 text-xs pt-2 border-t ${isDark ? 'border-slate-700/50 text-slate-300' : 'border-sky-200 text-slate-600'}`}>
+                  <div className="flex justify-between">
+                    <span>{t.feelsLike}:</span>
+                    <span className="font-semibold">{Math.round(item.apparent_temperature)}°C</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{t.humidity}:</span>
+                    <span className="font-semibold">{item.relative_humidity}%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{t.wind}:</span>
+                    <span className="font-semibold">{item.wind_speed} km/h</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{t.precipitation}:</span>
+                    <span className="font-semibold">{item.precipitation} mm</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}

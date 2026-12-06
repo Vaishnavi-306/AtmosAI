@@ -1,0 +1,471 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  CloudSun, Search, MapPin, Globe, Sparkles, Scale, Navigation, Loader2, Calendar, Home 
+} from 'lucide-react';
+import { api } from '../api/client';
+import { translations } from '../i18n/translations';
+import ThemeToggle from './ThemeToggle';
+
+export default function Header({ 
+  currentCity, 
+  onSelectCity, 
+  onUseLocation, 
+  language, 
+  onLanguageChange,
+  theme = 'dark',
+  onToggleTheme,
+  activeView = 'home',
+  onSelectView,
+  onOpenChat,
+  onOpenCompare,
+  onOpenLocationModal,
+  isLoadingLocation 
+}) {
+  const isDark = theme === 'dark';
+  const [query, setQuery] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const t = translations[language] || translations.en;
+
+  useEffect(() => {
+    if (!query || query.trim().length < 2) {
+      setSuggestions([]);
+      setShowDropdown(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setIsSearching(true);
+        const results = await api.searchLocations(query, language, 5);
+        setSuggestions(results);
+        setShowDropdown(results.length > 0);
+      } catch (err) {
+        console.error('Search error:', err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [query, language]);
+
+  // Click outside to close dropdown
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSelect = (item) => {
+    onSelectCity({
+      name: item.name,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      country: item.country,
+      admin1: item.admin1
+    });
+    setQuery('');
+    setShowDropdown(false);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && query.trim()) {
+      if (suggestions.length > 0) {
+        handleSelect(suggestions[0]);
+      } else {
+        onSelectCity({ name: query.trim() });
+        setQuery('');
+        setShowDropdown(false);
+      }
+    }
+  };
+
+  return (
+    <header
+      className={`sticky top-0 z-40 backdrop-blur-xl border-b transition-colors duration-300 ${
+        isDark
+          ? 'bg-[#0F172A]/85 border-slate-800/80 text-white'
+          : 'bg-white/80 border-sky-200/80 text-slate-800 shadow-sm'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        
+        {/* Mobile Header Row (< md) */}
+        <div className="flex md:hidden items-center justify-between py-3 gap-2">
+          {/* Brand */}
+          <div 
+            className="flex items-center gap-2 cursor-pointer shrink-0" 
+            onClick={() => onSelectView ? onSelectView('home') : onSelectCity({ name: currentCity?.name || 'Pune', latitude: currentCity?.latitude || 18.5204, longitude: currentCity?.longitude || 73.8567 })}
+          >
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 text-white">
+              <CloudSun className="w-5 h-5 animate-pulse" />
+            </div>
+            <span className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
+              WeatherGPT
+            </span>
+          </div>
+
+          {/* Location Chip Button (Opens Location Modal) */}
+          <button
+            onClick={onOpenLocationModal}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold max-w-[130px] truncate transition-colors ${
+              isDark
+                ? 'bg-slate-800/90 border-slate-700 text-slate-200'
+                : 'bg-sky-50 border-sky-200 text-slate-700'
+            }`}
+            title="Change Location"
+          >
+            <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+            <span className="truncate">{currentCity?.name || 'Select City'}</span>
+          </button>
+
+          {/* Theme Toggle & Language Switcher */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onToggleTheme && (
+              <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            )}
+
+            <div
+              className={`flex items-center rounded-xl p-0.5 border shrink-0 ${
+                isDark ? 'bg-slate-800/90 border-slate-700/80' : 'bg-sky-50 border-sky-200'
+              }`}
+            >
+              {[
+                { code: 'en', label: 'EN' },
+                { code: 'hi', label: 'हिं' },
+                { code: 'mr', label: 'मरा' },
+              ].map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => onLanguageChange(lang.code)}
+                  className={`px-1.5 py-1 text-[11px] rounded-lg font-bold transition-all ${
+                    language === lang.code
+                      ? 'bg-sky-500 text-white shadow-sm'
+                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {lang.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Search & View Tabs Row (< md) */}
+        <div className="block md:hidden pb-3 space-y-2 relative" ref={dropdownRef}>
+          {/* View Switcher Tabs (Today vs 7-Day Forecast) */}
+          {onSelectView && (
+            <div className="flex items-center justify-center p-1 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-xs font-bold gap-1">
+              <button
+                onClick={() => onSelectView('home')}
+                className={`flex-1 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                  activeView === 'home'
+                    ? 'bg-sky-500 text-white shadow-sm'
+                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span>{language === 'hi' ? 'आज का मौसम' : language === 'mr' ? 'आजचे हवामान' : 'Today'}</span>
+              </button>
+              <button
+                onClick={() => onSelectView('forecast')}
+                className={`flex-1 py-1.5 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                  activeView === 'forecast'
+                    ? 'bg-sky-500 text-white shadow-sm'
+                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{language === 'hi' ? '7-दिवसीय पूर्वानुमान' : language === 'mr' ? '७-दिवसीय अंदाज' : '7-Day Forecast'}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Search Bar Input */}
+          <div className="relative">
+            <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t.searchPlaceholder}
+              className={`w-full text-sm rounded-xl pl-10 pr-10 py-2 border focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all ${
+                isDark
+                  ? 'bg-slate-800/90 border-slate-700/80 text-slate-100 placeholder:text-slate-500'
+                  : 'bg-white border-sky-200 text-slate-800 placeholder:text-slate-400 shadow-sm'
+              }`}
+            />
+            {isSearching ? (
+              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-500 animate-spin" />
+            ) : (
+              <button
+                type="button"
+                onClick={onUseLocation}
+                title={t.useCurrentLocation}
+                disabled={isLoadingLocation}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-sky-500 rounded-lg hover:bg-slate-700/30 transition-colors"
+              >
+                {isLoadingLocation ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-sky-500" />
+                ) : (
+                  <Navigation className="w-4 h-4 text-sky-500" />
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* Autocomplete Dropdown (Mobile) */}
+          {showDropdown && suggestions.length > 0 && (
+            <div
+              className={`absolute left-0 right-0 mt-1 rounded-xl shadow-2xl overflow-hidden z-50 divide-y max-h-60 overflow-y-auto border ${
+                isDark
+                  ? 'bg-slate-800 border-slate-700 divide-slate-700/50'
+                  : 'bg-white border-sky-200 divide-sky-100 shadow-sky-500/10'
+              }`}
+            >
+              {suggestions.map((item, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handleSelect(item)}
+                  className={`w-full px-3 py-2.5 text-left transition-colors flex items-center justify-between text-xs ${
+                    isDark ? 'hover:bg-slate-700/60' : 'hover:bg-sky-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                    <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{item.name}</span>
+                    {item.admin1 && <span className="text-[10px] text-slate-400">({item.admin1})</span>}
+                  </div>
+                  {item.country && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded ${
+                        isDark ? 'bg-slate-700 text-slate-300' : 'bg-sky-100 text-sky-800'
+                      }`}
+                    >
+                      {item.country}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Header Row (>= md) */}
+        <div className="hidden md:flex h-20 items-center justify-between gap-4">
+          
+          {/* Brand */}
+          <div
+            className="flex items-center gap-3 cursor-pointer shrink-0"
+            onClick={() => onSelectView ? onSelectView('home') : onSelectCity({ name: currentCity?.name || 'Pune', latitude: currentCity?.latitude || 18.5204, longitude: currentCity?.longitude || 73.8567 })}
+          >
+            <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white">
+              <CloudSun className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 to-indigo-500 bg-clip-text text-transparent">
+                  WeatherGPT
+                </span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-500 border border-sky-500/30">
+                  AI
+                </span>
+              </div>
+              <p className={`text-xs hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {t.tagline}
+              </p>
+            </div>
+          </div>
+
+          {/* View Switcher Tabs (Desktop) */}
+          {onSelectView && (
+            <div
+              className={`flex items-center p-1 rounded-2xl border text-xs font-bold gap-1 ${
+                isDark ? 'bg-slate-800/80 border-slate-700/80' : 'bg-sky-50 border-sky-200'
+              }`}
+            >
+              <button
+                onClick={() => onSelectView('home')}
+                className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
+                  activeView === 'home'
+                    ? 'bg-sky-500 text-white shadow-md'
+                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Home className="w-4 h-4" />
+                <span>{language === 'hi' ? 'आज' : language === 'mr' ? 'आज' : 'Today'}</span>
+              </button>
+              <button
+                onClick={() => onSelectView('forecast')}
+                className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
+                  activeView === 'forecast'
+                    ? 'bg-sky-500 text-white shadow-md'
+                    : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Calendar className="w-4 h-4" />
+                <span>{language === 'hi' ? 'पूर्वानुमान' : language === 'mr' ? 'अंदाज' : 'Forecast'}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Desktop Search Bar */}
+          <div className="relative flex-1 max-w-sm" ref={dropdownRef}>
+            <div className="relative">
+              <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={t.searchPlaceholder}
+                className={`w-full text-sm rounded-xl pl-10 pr-10 py-2.5 border focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all ${
+                  isDark
+                    ? 'bg-slate-800/80 hover:bg-slate-800 text-slate-100 placeholder:text-slate-500 border-slate-700/80'
+                    : 'bg-white hover:bg-sky-50/50 text-slate-800 placeholder:text-slate-400 border-sky-200 shadow-sm'
+                }`}
+              />
+              {isSearching ? (
+                <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-500 animate-spin" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={onUseLocation}
+                  title={t.useCurrentLocation}
+                  disabled={isLoadingLocation}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-sky-500 rounded-lg hover:bg-slate-700/30 transition-colors"
+                >
+                  {isLoadingLocation ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-sky-500" />
+                  ) : (
+                    <Navigation className="w-4 h-4 text-sky-500" />
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Autocomplete Dropdown (Desktop) */}
+            {showDropdown && suggestions.length > 0 && (
+              <div
+                className={`absolute left-0 right-0 mt-2 rounded-xl shadow-2xl overflow-hidden z-50 divide-y max-h-80 overflow-y-auto border ${
+                  isDark
+                    ? 'bg-slate-800 border-slate-700 divide-slate-700/50'
+                    : 'bg-white border-sky-200 divide-sky-100 shadow-sky-500/10'
+                }`}
+              >
+                {suggestions.map((item, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleSelect(item)}
+                    className={`w-full px-4 py-3 text-left transition-colors flex items-center justify-between text-sm ${
+                      isDark ? 'hover:bg-slate-700/60' : 'hover:bg-sky-50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <MapPin className="w-4 h-4 text-sky-500 shrink-0" />
+                      <span className={`font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{item.name}</span>
+                      {item.admin1 && <span className="text-xs text-slate-400">({item.admin1})</span>}
+                    </div>
+                    {item.country && (
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded ${
+                          isDark ? 'bg-slate-700 text-slate-300' : 'bg-sky-100 text-sky-800'
+                        }`}
+                      >
+                        {item.country}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Actions: ThemeToggle, Location, Compare, Ask AI & Language */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Theme Toggle Button */}
+            {onToggleTheme && (
+              <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            )}
+
+            {/* Select Location Button */}
+            <button
+              onClick={onOpenLocationModal}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all hover:scale-105 shrink-0 ${
+                isDark
+                  ? 'bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border-sky-500/30'
+                  : 'bg-sky-100 hover:bg-sky-200 text-sky-700 border-sky-300'
+              }`}
+              title={language === 'hi' ? 'स्थान चुनें' : language === 'mr' ? 'स्थान निवडा' : 'Select Location'}
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>
+                {language === 'hi' ? 'स्थान' : language === 'mr' ? 'स्थान' : 'Location'}
+              </span>
+            </button>
+
+            {/* Compare Button */}
+            <button
+              onClick={onOpenCompare}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                isDark
+                  ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                  : 'bg-white hover:bg-sky-50 text-slate-700 border-sky-200 shadow-sm'
+              }`}
+              title={t.compareCities}
+            >
+              <Scale className="w-4 h-4 text-indigo-400" />
+              <span>{t.compareCities}</span>
+            </button>
+
+            {/* AI Assistant Button */}
+            <button
+              onClick={onOpenChat}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-md shadow-sky-500/20 transition-all hover:scale-105"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{t.askAI}</span>
+            </button>
+
+            {/* Language Switcher */}
+            <div
+              className={`flex items-center rounded-xl p-1 border ${
+                isDark ? 'bg-slate-800/90 border-slate-700/80' : 'bg-white border-sky-200 shadow-sm'
+              }`}
+            >
+              <Globe className={`w-3.5 h-3.5 ml-1.5 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+              {[
+                { code: 'en', label: 'EN' },
+                { code: 'hi', label: 'हिं' },
+                { code: 'mr', label: 'मरा' },
+              ].map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => onLanguageChange(lang.code)}
+                  className={`px-2 py-1 text-xs rounded-lg font-semibold transition-all ${
+                    language === lang.code
+                      ? 'bg-sky-500 text-white shadow-sm'
+                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {lang.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </header>
+  );
+}
