@@ -4,13 +4,13 @@ SIH Problem Statement ID: SIH26068
 """
 
 from contextlib import asynccontextmanager
-import re
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from backend.app.ai.base import redact_secrets
 from backend.app.api.v1.router import api_router
 from backend.app.config import settings
 from backend.app.schemas.common import APIResponse
@@ -19,12 +19,11 @@ from backend.app.utils.logger import logger
 from backend.app.utils.rate_limiter import SlidingWindowRateLimiter
 
 rate_limiter = SlidingWindowRateLimiter(max_requests=settings.RATE_LIMIT_PER_MINUTE, window_seconds=60)
-_SECRET_QUERY_RE = re.compile(r"(appid|api_key|key|token)=([^&\s]+)", re.IGNORECASE)
 
 
 def sanitize_error_text(text: str) -> str:
     """Redact potential API credentials from error strings before returning or logging."""
-    return _SECRET_QUERY_RE.sub(r"\1=[REDACTED]", text)
+    return redact_secrets(text)
 
 
 @asynccontextmanager

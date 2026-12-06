@@ -55,10 +55,16 @@ def test_sliding_window_rate_limiter_unit():
 
 
 def test_sanitize_error_text_redacts_secrets():
-    raw = "GET https://api.openweathermap.org/data/2.5/weather?lat=18.5&appid=SECRET123&token=ABC999 failed"
+    raw = (
+        "GET https://api.openweathermap.org/data/2.5/weather?lat=18.5&appid=SECRET123&token=ABC999 "
+        "Authorization: Bearer tok_xyz gsk_FakeGroqKey12345 AIzaSyDummyGeminiKey999 failed"
+    )
     cleaned = sanitize_error_text(raw)
     assert "SECRET123" not in cleaned
     assert "ABC999" not in cleaned
+    assert "tok_xyz" not in cleaned
+    assert "gsk_FakeGroqKey12345" not in cleaned
+    assert "AIzaSyDummyGeminiKey999" not in cleaned
     assert "appid=[REDACTED]" in cleaned
     assert "token=[REDACTED]" in cleaned
 

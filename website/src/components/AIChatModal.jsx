@@ -310,7 +310,7 @@ export default function AIChatModal({
         </div>
 
         {/* Message Stream */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div role="log" aria-live="polite" className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {messages.map((msg, idx) => (
             <div
               key={idx}
@@ -325,7 +325,7 @@ export default function AIChatModal({
                     : isDark ? 'bg-slate-800 border border-slate-700 text-sky-400' : 'bg-sky-100 border border-sky-200 text-sky-600'
                 }`}
               >
-                {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                {msg.role === 'user' ? <User className="w-4 h-4" aria-hidden="true" /> : <Bot className="w-4 h-4" aria-hidden="true" />}
               </div>
 
               <div
@@ -365,12 +365,12 @@ export default function AIChatModal({
               <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${
                 isDark ? 'bg-slate-800 border-slate-700 text-sky-400' : 'bg-sky-100 border-sky-200 text-sky-600'
               }`}>
-                <Bot className="w-4 h-4" />
+                <Bot className="w-4 h-4" aria-hidden="true" />
               </div>
               <div className={`rounded-2xl px-4 py-3 border flex items-center gap-2 text-xs ${
                 isDark ? 'bg-slate-800/80 border-slate-700/60 text-slate-400' : 'bg-sky-50 border-sky-200 text-slate-600'
               }`}>
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" aria-hidden="true" />
                 <span>{t.groundingAnswer}</span>
               </div>
             </div>

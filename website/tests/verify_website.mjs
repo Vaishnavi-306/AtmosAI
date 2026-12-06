@@ -39,7 +39,11 @@ test('website components enforce AtmosAI branding and accessibility semantics', 
 
   const headerJsx = fs.readFileSync(path.join(ROOT, 'src/components/Header.jsx'), 'utf8');
   assert.ok(headerJsx.includes('aria-label="AtmosAI Home"'), 'Header brand should be an accessible button');
+  assert.ok(headerJsx.includes('aria-label={t.useCurrentLocation}'), 'GPS icon button must have aria-label');
   assert.ok(!headerJsx.includes('WeatherGPT'), 'Header.jsx must not contain WeatherGPT');
+
+  const chatModal = fs.readFileSync(path.join(ROOT, 'src/components/AIChatModal.jsx'), 'utf8');
+  assert.ok(chatModal.includes('role="log"'), 'AIChatModal message list should expose role="log"');
 
   for (const modalFile of [
     'src/components/AIChatModal.jsx',

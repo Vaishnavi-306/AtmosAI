@@ -377,11 +377,12 @@ export default function App() {
         {/* Location Picker Tab */}
         <button
           onClick={() => setIsLocationModalOpen(true)}
+          aria-label={t.selectLocation}
           className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] ${
             isDark ? 'hover:text-amber-400' : 'hover:text-amber-600'
           }`}
         >
-          <MapPin className="w-5 h-5 text-amber-500" />
+          <MapPin className="w-5 h-5 text-amber-500" aria-hidden="true" />
           <span className="text-[10px] font-medium mt-0.5">
             {language === 'hi' ? 'स्थान' : language === 'mr' ? 'स्थान' : 'Location'}
           </span>
@@ -390,11 +391,12 @@ export default function App() {
         {/* City Comparison Tab */}
         <button
           onClick={() => setIsCompareOpen(true)}
+          aria-label={t.compareCities}
           className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[50px] ${
             isDark ? 'hover:text-indigo-400' : 'hover:text-indigo-600'
           }`}
         >
-          <Scale className="w-5 h-5 text-indigo-500" />
+          <Scale className="w-5 h-5 text-indigo-500" aria-hidden="true" />
           <span className="text-[10px] font-medium mt-0.5">
             {language === 'hi' ? 'तुलना' : language === 'mr' ? 'तुलना' : 'Compare'}
           </span>
@@ -406,11 +408,12 @@ export default function App() {
             const nextLang = language === 'en' ? 'hi' : language === 'hi' ? 'mr' : 'en';
             handleLanguageChange(nextLang);
           }}
+          aria-label={`Cycle language (current ${language})`}
           className={`flex flex-col items-center justify-center p-1.5 active:scale-95 transition-all min-w-[45px] ${
             isDark ? 'hover:text-sky-400' : 'hover:text-sky-600'
           }`}
         >
-          <Languages className="w-5 h-5 text-sky-500" />
+          <Languages className="w-5 h-5 text-sky-500" aria-hidden="true" />
           <span className="text-[10px] font-bold mt-0.5 uppercase tracking-wide">
             {language}
           </span>

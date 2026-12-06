@@ -9,13 +9,12 @@ API key is absent or an upstream error occurs.
 
 import asyncio
 import json
-import re
 from typing import Any, Dict, List, Optional
 import weakref
 
 import httpx
 
-from backend.app.ai.base import AIAssistantService
+from backend.app.ai.base import AIAssistantService, UNSAFE_ABUSE_RE, redact_secrets, strip_emojis
 from backend.app.ai.knowledge_base import retrieve_project_knowledge
 from backend.app.ai.mock_assistant import SafeAIAssistant, _PROMPT_INJECTION_PATTERNS
 from backend.app.config import settings
@@ -24,25 +23,11 @@ from backend.app.utils.localization import format_localized_date_str, format_loc
 from backend.app.utils.logger import logger
 
 _GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-_EMOJI_STRIP_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]")
-_UNSAFE_ABUSE_RE = re.compile(r"(\bhack\b|sql\s+injection|exploit\s+|malware)", re.IGNORECASE)
 _LANGUAGE_NAMES = {
     "en": "English (en-IN; use Western digits 0-9 and AM/PM)",
     "hi": "Hindi (hi-IN; respond strictly in Devanagari Hindi, use Devanagari digits ०-९ and पूर्वाह्न/अपराह्न)",
     "mr": "Marathi (mr-IN; respond strictly in Marathi, use Devanagari digits ०-९ and म.पू./म.उ.)",
 }
-
-
-def _strip_emojis(text: str) -> str:
-    return re.sub(r"[ \t]{2,}", " ", _EMOJI_STRIP_RE.sub("", text)).strip()
-
-
-def _redact_key(msg: str, api_key: str) -> str:
-    cleaned = msg
-    if api_key and api_key in cleaned:
-        cleaned = cleaned.replace(api_key, "[REDACTED]")
-    cleaned = re.sub(r"(?i)(key|api_key)=[^&\s]+", r"\1=[REDACTED]", cleaned)
-    return cleaned
 
 
 class GeminiAssistant(AIAssistantService):
@@ -149,7 +134,7 @@ class GeminiAssistant(AIAssistantService):
         query = (request.message or "").lower().strip()
 
         # Preserve strict security guardrails before external LLM calls
-        if _PROMPT_INJECTION_PATTERNS.search(query) or _UNSAFE_ABUSE_RE.search(query):
+        if _PROMPT_INJECTION_PATTERNS.search(query) or UNSAFE_ABUSE_RE.search(query):
             return await self.fallback.generate_response(request, weather_context=weather_context)
 
         api_key = (settings.GEMINI_API_KEY or "").strip()
@@ -184,7 +169,7 @@ class GeminiAssistant(AIAssistantService):
 
             parts = (candidates[0].get("content") or {}).get("parts") or []
             reply_text = "".join(str(p.get("text", "")) for p in parts).strip()
-            reply_text = localize_digits_text(_strip_emojis(reply_text), lang)
+            reply_text = localize_digits_text(strip_emojis(reply_text), lang)
             if not reply_text:
                 raise ValueError("Gemini returned empty response text")
 
@@ -233,6 +218,6 @@ class GeminiAssistant(AIAssistantService):
             )
         except Exception as exc:
             logger.warning(
-                f"Gemini assistant unavailable, using grounded fallback: {_redact_key(str(exc), api_key)}"
+                f"Gemini assistant unavailable, using grounded fallback: {redact_secrets(str(exc), api_key)}"
             )
             return await self.fallback.generate_response(request, weather_context=weather_context)

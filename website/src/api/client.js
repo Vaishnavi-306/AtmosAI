@@ -917,7 +917,7 @@ export const api = {
 
     if ((lat === undefined || lon === undefined || lat === null || lon === null) && city) {
       try {
-        const geoRes = await fetch(
+        const geoRes = await requestWithTimeout(
           `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city.trim())}&count=1&language=en&format=json`
         );
         const geoData = await geoRes.json();
@@ -936,7 +936,7 @@ export const api = {
       throw new Error(city ? `Weather data unavailable for ${city}` : 'Location coordinates are required');
     }
 
-    const weatherRes = await fetch(
+    const weatherRes = await requestWithTimeout(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m&timezone=auto`
     );
     const raw = await weatherRes.json();
@@ -981,7 +981,7 @@ export const api = {
     const lat = latitude ?? 18.5204;
     const lon = longitude ?? 73.8567;
 
-    const res = await fetch(
+    const res = await requestWithTimeout(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset&timezone=auto`
     );
     const raw = await res.json();
@@ -1043,7 +1043,7 @@ export const api = {
     } catch {
       // Live Open-Meteo direct geocoding
       try {
-        const res = await fetch(
+        const res = await requestWithTimeout(
           `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=${count}&language=en&format=json`
         );
         const data = await res.json();

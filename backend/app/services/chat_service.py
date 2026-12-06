@@ -269,17 +269,38 @@ class ChatService:
             try:
                 raw_name = resolved_name
                 localized_preview = localize_city_name(raw_name, request.language) if raw_name else None
-                current_res, forecast_res, alerts_res = await asyncio.gather(
-                    weather_service.get_current_weather(resolved_lat, resolved_lon, language=request.language),
-                    weather_service.get_forecast(resolved_lat, resolved_lon, days=7, language=request.language),
-                    alert_service.get_alerts(
-                        resolved_lat,
-                        resolved_lon,
-                        location=localized_preview or raw_name,
-                        language=request.language,
-                    ),
-                    return_exceptions=True,
+                active_assistant = self.assistant
+                needs_full_context = active_assistant is not self.safe_assistant
+                query_lower = request.message.lower()
+                needs_forecast = needs_full_context or any(
+                    k in query_lower
+                    for k in [
+                        "tomorrow", "tmrw", "next day", "netx day", "forecast", "forcast", "forcasting",
+                        "कल", "उद्या", "5 day", "five day", "week", "पुढील", "अगले",
+                    ]
                 )
+
+                tasks = [
+                    weather_service.get_current_weather(resolved_lat, resolved_lon, language=request.language),
+                ]
+                if needs_forecast:
+                    tasks.append(
+                        weather_service.get_forecast(resolved_lat, resolved_lon, days=7, language=request.language)
+                    )
+                if needs_full_context:
+                    tasks.append(
+                        alert_service.get_alerts(
+                            resolved_lat,
+                            resolved_lon,
+                            location=localized_preview or raw_name,
+                            language=request.language,
+                        )
+                    )
+
+                results = await asyncio.gather(*tasks, return_exceptions=True)
+                current_res = results[0]
+                forecast_res = results[1] if needs_forecast else None
+                alerts_res = results[-1] if needs_full_context else None
 
                 if isinstance(current_res, Exception):
                     raise current_res

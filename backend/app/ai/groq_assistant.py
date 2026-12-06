@@ -9,13 +9,12 @@ mistakes while strictly grounding weather answers in verified backend observatio
 
 import asyncio
 import json
-import re
 from typing import Any, Dict, List, Optional
 import weakref
 
 import httpx
 
-from backend.app.ai.base import AIAssistantService
+from backend.app.ai.base import AIAssistantService, UNSAFE_ABUSE_RE, redact_secrets, strip_emojis
 from backend.app.ai.knowledge_base import retrieve_project_knowledge
 from backend.app.ai.mock_assistant import SafeAIAssistant, _PROMPT_INJECTION_PATTERNS
 from backend.app.config import settings
@@ -25,25 +24,11 @@ from backend.app.utils.logger import logger
 
 _GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 _SECONDARY_GROQ_MODEL = "openai/gpt-oss-20b"
-_EMOJI_STRIP_RE = re.compile(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]")
-_UNSAFE_ABUSE_RE = re.compile(r"(\bhack\b|sql\s+injection|exploit\s+|malware)", re.IGNORECASE)
 _LANGUAGE_NAMES = {
     "en": "English (en-IN; use Western digits 0-9 and AM/PM)",
-    "hi": "Hindi (hi-IN; respond strictly in Devanagari Hindi script, use Devanagari digits ०-९ and पूर्वाह्न/अपराह्न)",
-    "mr": "Marathi (mr-IN; respond strictly in Marathi Devanagari script, use Devanagari digits ०-९ and म.पू./म.उ.)",
+    "hi": "Hindi (hi-IN; respond strictly in Devanagari Hindi, use Devanagari digits ०-९ and पूर्वाह्न/अपराह्न)",
+    "mr": "Marathi (mr-IN; respond strictly in Marathi, use Devanagari digits ०-९ and म.पू./म.उ.)",
 }
-
-
-def _strip_emojis(text: str) -> str:
-    return re.sub(r"[ \t]{2,}", " ", _EMOJI_STRIP_RE.sub("", text)).strip()
-
-
-def _redact_key(msg: str, api_key: str) -> str:
-    cleaned = msg
-    if api_key and api_key in cleaned:
-        cleaned = cleaned.replace(api_key, "[REDACTED]")
-    cleaned = re.sub(r"(?i)(gsk_[A-Za-z0-9]+|Bearer\s+[^\s]+)", "[REDACTED]", cleaned)
-    return cleaned
 
 
 class GroqAssistant(AIAssistantService):
@@ -164,7 +149,7 @@ class GroqAssistant(AIAssistantService):
         query = (request.message or "").lower().strip()
 
         # Security guardrails always run before external LLM calls
-        if _PROMPT_INJECTION_PATTERNS.search(query) or _UNSAFE_ABUSE_RE.search(query):
+        if _PROMPT_INJECTION_PATTERNS.search(query) or UNSAFE_ABUSE_RE.search(query):
             return await self.fallback.generate_response(request, weather_context=weather_context)
 
         api_key = (settings.GROQ_API_KEY or "").strip()
@@ -190,7 +175,7 @@ class GroqAssistant(AIAssistantService):
                 raise ValueError("Groq returned no choices")
 
             raw_text = str((choices[0].get("message") or {}).get("content") or "").strip()
-            reply_text = localize_digits_text(_strip_emojis(raw_text), lang)
+            reply_text = localize_digits_text(strip_emojis(raw_text), lang)
             if not reply_text:
                 raise ValueError("Groq returned empty assistant content")
 
@@ -228,6 +213,6 @@ class GroqAssistant(AIAssistantService):
             )
         except Exception as exc:
             logger.warning(
-                f"Groq assistant unavailable, using grounded fallback: {_redact_key(str(exc), api_key)}"
+                f"Groq assistant unavailable, using grounded fallback: {redact_secrets(str(exc), api_key)}"
             )
             return await self.fallback.generate_response(request, weather_context=weather_context)

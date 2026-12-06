@@ -350,14 +350,15 @@ export default function Header({
                 <button
                   type="button"
                   onClick={onUseLocation}
+                  aria-label={t.useCurrentLocation}
                   title={t.useCurrentLocation}
                   disabled={isLoadingLocation}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-sky-500 rounded-lg hover:bg-slate-700/30 transition-colors"
                 >
                   {isLoadingLocation ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-sky-500" />
+                    <Loader2 className="w-4 h-4 animate-spin text-sky-500" aria-hidden="true" />
                   ) : (
-                    <Navigation className="w-4 h-4 text-sky-500" />
+                    <Navigation className="w-4 h-4 text-sky-500" aria-hidden="true" />
                   )}
                 </button>
               )}
@@ -417,7 +418,7 @@ export default function Header({
               }`}
               title={language === 'hi' ? 'स्थान चुनें' : language === 'mr' ? 'स्थान निवडा' : 'Select Location'}
             >
-              <MapPin className="w-3.5 h-3.5" />
+              <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
                 {language === 'hi' ? 'स्थान' : language === 'mr' ? 'स्थान' : 'Location'}
               </span>
@@ -433,7 +434,7 @@ export default function Header({
               }`}
               title={t.compareCities}
             >
-              <Scale className="w-4 h-4 text-indigo-400" />
+              <Scale className="w-4 h-4 text-indigo-400" aria-hidden="true" />
               <span>{t.compareCities}</span>
             </button>
 
@@ -442,7 +443,7 @@ export default function Header({
               onClick={onOpenChat}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-md shadow-sky-500/20 transition-all hover:scale-105"
             >
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
               <span>{t.askAI}</span>
             </button>
 
@@ -452,7 +453,7 @@ export default function Header({
                 isDark ? 'bg-slate-800/90 border-slate-700/80' : 'bg-white border-sky-200 shadow-sm'
               }`}
             >
-              <Globe className={`w-3.5 h-3.5 ml-1.5 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+              <Globe className={`w-3.5 h-3.5 ml-1.5 mr-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} aria-hidden="true" />
               {[
                 { code: 'en', label: 'EN', full: 'English' },
                 { code: 'hi', label: 'हिं', full: 'Hindi' },
