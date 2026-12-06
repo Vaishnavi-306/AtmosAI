@@ -73,7 +73,7 @@ fun HomeScreen(
                                 searchQuery = ""
                             }
                         }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search", tint = Blue80)
+                            Icon(Icons.Default.Search, contentDescription = strings.searchHint, tint = Blue80)
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(

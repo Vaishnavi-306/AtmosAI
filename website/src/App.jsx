@@ -205,16 +205,32 @@ export default function App() {
       {/* Main Container */}
       <main id="main-content" className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-8 space-y-6">
         
-        {/* Loading Spinner */}
+        {/* Instant LCP Hero Skeleton while live weather fetches */}
         {isLoading && (
-          <div role="status" aria-live="polite" className="py-24 flex flex-col items-center justify-center gap-3">
-            <h1 className="sr-only">
-              {t.appTitle} — {localizeCityName(currentCity?.name, language) || t.selectCity}
-            </h1>
-            <Loader2 className="w-10 h-10 text-sky-500 animate-spin" aria-hidden="true" />
-            <p className={`text-sm font-medium animate-pulse ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              {t.loadingWeather}
-            </p>
+          <div role="status" aria-live="polite" className="space-y-6">
+            <div className={`rounded-3xl p-6 sm:p-8 border transition-colors ${
+              isDark ? 'glass-card-dark text-white' : 'glass-card-light text-slate-900'
+            }`}>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                    {localizeCityName(currentCity?.name, language) || t.selectCity}
+                  </h1>
+                  <p className={`text-xs mt-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {t.loadingWeather}
+                  </p>
+                </div>
+                <Loader2 className="w-8 h-8 text-sky-500 animate-spin shrink-0" aria-hidden="true" />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6" aria-hidden="true">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`h-20 rounded-2xl animate-pulse ${isDark ? 'bg-slate-800/70' : 'bg-sky-100/80'}`}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         )}
 

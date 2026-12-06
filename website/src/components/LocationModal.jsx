@@ -154,13 +154,13 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
             <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
               isDark ? 'bg-sky-500/10 border border-sky-500/30 text-sky-400' : 'bg-sky-100 border border-sky-300 text-sky-600'
             }`}>
-              <MapPin className="w-5 h-5" />
+              <MapPin className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
               <h2 id="location-modal-title" className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 {t.selectLocation}
               </h2>
-              <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {t.selectLocationSub}
               </p>
             </div>
@@ -168,8 +168,8 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
           <button 
             onClick={onClose}
             aria-label={t.closeLabel}
-            className={`p-2 rounded-xl transition-colors ${
-              isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-500 hover:text-slate-900 hover:bg-sky-100'
+            className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl transition-colors ${
+              isDark ? 'text-slate-300 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-sky-100'
             }`}
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -181,45 +181,48 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
           isDark ? 'border-slate-800/80 bg-slate-900/50' : 'border-sky-100 bg-white'
         }`}>
           <div className="relative">
-            <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-400'}`} />
+            <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`} aria-hidden="true" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t.locationSearchPlaceholder}
-              className={`w-full text-sm rounded-2xl pl-10 pr-10 py-3 transition-all focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
+              aria-label={t.locationSearchPlaceholder}
+              className={`w-full text-sm rounded-2xl pl-10 pr-12 py-3 transition-all focus:outline-none focus:ring-2 focus:ring-sky-500/20 ${
                 isDark
-                  ? 'bg-slate-800/90 border border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:border-sky-500'
-                  : 'bg-sky-50/50 border border-sky-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500'
+                  ? 'bg-slate-800/90 border border-slate-700/80 text-slate-100 placeholder:text-slate-400 focus:border-sky-500'
+                  : 'bg-sky-50/50 border border-sky-200 text-slate-900 placeholder:text-slate-500 focus:border-sky-500'
               }`}
               autoFocus
             />
             {isSearching && (
-              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-400 animate-spin" />
+              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-400 animate-spin" aria-hidden="true" />
             )}
             {searchTerm && !isSearching && (
               <button
+                type="button"
                 onClick={() => setSearchTerm('')}
-                className={`absolute right-3.5 top-1/2 -translate-y-1/2 ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-800'}`}
+                aria-label={t.closeLabel}
+                className={`absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl ${isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'}`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               onClick={() => {
                 onUseGPS();
                 onClose();
               }}
-              className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all ${
+              className={`flex-1 min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all ${
                 isDark
-                  ? 'bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border-sky-500/40 text-sky-300'
-                  : 'bg-gradient-to-r from-sky-100 to-indigo-50 hover:from-sky-200 hover:to-indigo-100 border-sky-300 text-sky-700'
+                  ? 'bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border-sky-500/40 text-sky-200'
+                  : 'bg-gradient-to-r from-sky-100 to-indigo-50 hover:from-sky-200 hover:to-indigo-100 border-sky-300 text-sky-800'
               }`}
             >
-              <Navigation className="w-4 h-4 text-sky-500 animate-pulse" />
+              <Navigation className="w-4 h-4 text-sky-500 animate-pulse" aria-hidden="true" />
               <span>{t.useCurrentLocation}</span>
             </button>
 
@@ -228,20 +231,22 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
             }`}>
               <button
                 onClick={() => setActiveTab('popular')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                aria-pressed={activeTab === 'popular'}
+                className={`px-3 py-1.5 min-h-[38px] rounded-lg transition-all ${
                   activeTab === 'popular'
-                    ? 'bg-sky-500 text-white shadow'
-                    : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-700 text-white shadow'
+                    : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 {language === 'hi' ? 'लोकप्रिय शहर' : language === 'mr' ? 'लोकप्रिय शहरे' : 'Popular'}
               </button>
               <button
                 onClick={() => setActiveTab('custom')}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                aria-pressed={activeTab === 'custom'}
+                className={`px-3 py-1.5 min-h-[38px] rounded-lg transition-all ${
                   activeTab === 'custom'
-                    ? 'bg-sky-500 text-white shadow'
-                    : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-700 text-white shadow'
+                    : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 {language === 'hi' ? 'निर्देशांक (GPS)' : language === 'mr' ? 'अक्षांश/रेखांश' : 'Coordinates'}
@@ -255,12 +260,12 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
           {/* Autocomplete Search Results */}
           {searchTerm.trim().length >= 2 ? (
             <div className="space-y-2">
-              <h3 className={`text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <h3 className={`text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {language === 'hi' ? 'खोज परिणाम' : language === 'mr' ? 'शोध निकाल' : 'Search Results'} ({searchResults.length})
               </h3>
               {isSearching ? (
-                <div className={`py-8 text-center text-sm flex items-center justify-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
+                <div className={`py-8 text-center text-sm flex items-center justify-center gap-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  <Loader2 className="w-5 h-5 animate-spin text-sky-400" aria-hidden="true" />
                   <span>{t.searchingLocations}</span>
                 </div>
               ) : searchResults.length > 0 ? (
@@ -269,27 +274,27 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                     <button
                       key={idx}
                       onClick={() => handleSelect(loc)}
-                      className={`p-3 text-left rounded-2xl transition-all flex items-center justify-between group border ${
+                      className={`p-3 min-h-[44px] text-left rounded-2xl transition-all flex items-center justify-between group border ${
                         isDark
                           ? 'bg-slate-800/60 hover:bg-slate-800 border-slate-700/60 hover:border-sky-500/50'
                           : 'bg-sky-50/40 hover:bg-sky-50 border-sky-100 hover:border-sky-300'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <MapPin className="w-4 h-4 text-sky-500 group-hover:scale-110 transition-transform" />
+                        <MapPin className="w-4 h-4 text-sky-500 group-hover:scale-110 transition-transform" aria-hidden="true" />
                         <div>
-                          <div className={`text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{localizeCityName(loc.name, language)}</div>
-                          <div className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{loc.admin1 ? `${localizeRegionName(loc.admin1, language)}, ` : ''}{localizeRegionName(loc.country, language)}</div>
+                          <div className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{localizeCityName(loc.name, language)}</div>
+                          <div className={`text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{loc.admin1 ? `${localizeRegionName(loc.admin1, language)}, ` : ''}{localizeRegionName(loc.country, language)}</div>
                         </div>
                       </div>
-                      <span className={`text-[11px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      <span className={`text-[11px] font-mono ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                         {loc.latitude.toFixed(2)}°, {loc.longitude.toFixed(2)}°
                       </span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <div className={`py-8 text-center text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <div className={`py-8 text-center text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   {t.noCitiesFound}
                 </div>
               )}
@@ -298,14 +303,16 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
             /* Custom Coordinates Form */
             <form onSubmit={handleApplyCoordinates} className="space-y-4 max-w-md mx-auto py-2">
               <div className={`p-4 rounded-2xl border text-xs flex items-center gap-2.5 ${
-                isDark ? 'bg-sky-950/30 border-sky-800/40 text-sky-200' : 'bg-sky-50 border-sky-200 text-sky-800'
+                isDark ? 'bg-sky-950/30 border-sky-800/40 text-sky-200' : 'bg-sky-50 border-sky-200 text-sky-900'
               }`}>
-                <Compass className="w-5 h-5 text-sky-500 shrink-0" />
+                <Compass className="w-5 h-5 text-sky-500 shrink-0" aria-hidden="true" />
                 <span>{t.customCoordsInfo}</span>
               </div>
 
               {coordError && (
-                <p role="alert" className="text-xs text-rose-400 bg-rose-950/40 border border-rose-800 p-3 rounded-xl">
+                <p role="alert" className={`text-xs border p-3 rounded-xl ${
+                  isDark ? 'text-rose-300 bg-rose-950/40 border-rose-800' : 'text-rose-800 bg-rose-50 border-rose-200'
+                }`}>
                   {coordError}
                 </p>
               )}
@@ -359,7 +366,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-sm shadow-lg shadow-sky-500/20 transition-all mt-4"
+                className="w-full py-3 min-h-[44px] rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-sm shadow-lg shadow-sky-500/20 transition-all mt-4"
               >
                 {t.applyCoordsBtn}
               </button>
@@ -370,7 +377,7 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
               {POPULAR_LOCATIONS.map((group, gIdx) => (
                 <div key={gIdx} className="space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-3.5 rounded-full bg-sky-400" />
+                    <span className="w-1.5 h-3.5 rounded-full bg-sky-400" aria-hidden="true" />
                     <h3 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                       {getCategoryTitle(group.category)}
                     </h3>
@@ -383,21 +390,22 @@ export default function LocationModal({ isOpen, onClose, currentCity, onSelectCi
                         <button
                           key={cIdx}
                           onClick={() => handleSelect(city)}
-                          className={`px-3.5 py-2.5 rounded-xl text-left border transition-all flex items-center justify-between ${
+                          aria-pressed={isCurrent}
+                          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-left border transition-all flex items-center justify-between ${
                             isCurrent
                               ? isDark
-                                ? 'bg-sky-500/20 border-sky-500/60 text-sky-300 shadow-sm'
-                                : 'bg-sky-100 border-sky-400 text-sky-800 shadow-sm'
+                                ? 'bg-sky-500/20 border-sky-500/60 text-sky-200 shadow-sm'
+                                : 'bg-sky-100 border-sky-400 text-sky-900 shadow-sm'
                               : isDark
                                 ? 'bg-slate-800/60 hover:bg-slate-800 border-slate-700/60 hover:border-slate-600 text-slate-200'
-                                : 'bg-sky-50/40 hover:bg-sky-50 border-sky-100 hover:border-sky-300 text-slate-700'
+                                : 'bg-sky-50/40 hover:bg-sky-50 border-sky-100 hover:border-sky-300 text-slate-800'
                           }`}
                         >
                           <div>
                             <div className="text-xs font-semibold">{localizeCityName(city.name, language)}</div>
-                            <div className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{localizeRegionName(city.state, language)}</div>
+                            <div className={`text-[10px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{localizeRegionName(city.state, language)}</div>
                           </div>
-                          {isCurrent && <Check className="w-3.5 h-3.5 text-sky-500 shrink-0" />}
+                          {isCurrent && <Check className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-700'}`} aria-hidden="true" />}
                         </button>
                       );
                     })}

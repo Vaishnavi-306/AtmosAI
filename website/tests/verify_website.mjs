@@ -127,6 +127,18 @@ test('accessibility contrast, heading hierarchy, layout stacking, and security h
   const indexCss = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
   assert.ok(indexCss.includes('prefers-reduced-motion'), 'index.css must respect prefers-reduced-motion');
   assert.ok(indexCss.includes('.safe-area-bottom'), 'index.css must define .safe-area-bottom');
+
+  const locModalJsx = fs.readFileSync(path.join(ROOT, 'src/components/LocationModal.jsx'), 'utf8');
+  assert.ok(locModalJsx.includes('aria-label={t.locationSearchPlaceholder}'), 'LocationModal search missing aria-label');
+  assert.ok(locModalJsx.includes('bg-sky-700 text-white'), 'LocationModal tabs must use WCAG AA contrast');
+  assert.ok(locModalJsx.includes('min-h-[44px]'), 'LocationModal interactive controls must enforce 44px touch targets');
+
+  const compareJsx = fs.readFileSync(path.join(ROOT, 'src/components/CityComparison.jsx'), 'utf8');
+  assert.ok(compareJsx.includes('role="alert"'), 'CityComparison errors should expose role=alert');
+  assert.ok(compareJsx.includes('grid-cols-1 sm:grid-cols-2'), 'CityComparison cards must stack cleanly on narrow mobile screens');
+
+  const bgJsx = fs.readFileSync(path.join(ROOT, 'src/components/WeatherBackground.jsx'), 'utf8');
+  assert.ok(!bgJsx.includes('drop-shadow-lg'), 'WeatherBackground full-bleed SVG must avoid expensive drop-shadow filter');
 });
 
 test('city, provider, unit, and locale helpers translate values and format IN locales', () => {

@@ -28,16 +28,16 @@ const WeatherBackground = memo(function WeatherBackground({ theme = 'dark', weat
         }`}
       />
 
-      {/* Decorative Atmosphere Glows */}
+      {/* Decorative Atmosphere Glows (desktop/tablet only to keep mobile paint ultra-fast) */}
       <div
-        className={`absolute -top-32 -left-32 w-96 h-96 rounded-full blur-3xl transition-opacity duration-700 ${
+        className={`hidden sm:block absolute -top-32 -left-32 w-96 h-96 rounded-full blur-3xl transition-opacity duration-700 ${
           isDark
             ? 'bg-sky-500/10'
             : 'bg-white/60'
         }`}
       />
       <div
-        className={`absolute top-1/4 -right-32 w-96 h-96 rounded-full blur-3xl transition-opacity duration-700 ${
+        className={`hidden sm:block absolute top-1/4 -right-32 w-96 h-96 rounded-full blur-3xl transition-opacity duration-700 ${
           isDark
             ? 'bg-indigo-500/10'
             : 'bg-sky-300/40'
@@ -50,7 +50,7 @@ const WeatherBackground = memo(function WeatherBackground({ theme = 'dark', weat
         <div className="absolute -top-12 -left-10 w-[120%] animate-cloud-slow">
           <svg
             viewBox="0 0 1440 320"
-            className={`w-full h-44 drop-shadow-lg transition-colors duration-500 ${
+            className={`w-full h-44 transition-colors duration-500 ${
               isDark ? 'fill-slate-800/40' : 'fill-white/70'
             }`}
             preserveAspectRatio="none"
@@ -73,12 +73,12 @@ const WeatherBackground = memo(function WeatherBackground({ theme = 'dark', weat
         </div>
       </div>
 
-      {/* Animated Raindrops (Always present subtly for atmospheric depth, enhanced if rain condition) */}
+      {/* Animated Raindrops (Lightweight subset on small mobile screens) */}
       <div className="absolute inset-0">
-        {raindrops.slice(0, isRainy ? 28 : 14).map((drop) => (
+        {raindrops.slice(0, isRainy ? 28 : 14).map((drop, idx) => (
           <div
             key={drop.id}
-            className={`raindrop ${isDark ? 'raindrop-dark' : ''}`}
+            className={`raindrop ${isDark ? 'raindrop-dark' : ''} ${idx >= 8 ? 'hidden sm:block' : ''}`}
             style={{
               left: drop.left,
               animationDelay: drop.delay,

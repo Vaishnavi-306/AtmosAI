@@ -108,21 +108,23 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
         <button
           onClick={handleCompare}
           disabled={isLoading}
-          className="mt-4 w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
+          className="mt-4 w-full py-2.5 min-h-[44px] bg-indigo-700 hover:bg-indigo-600 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
         >
-          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Scale className="w-4 h-4" />}
+          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Scale className="w-4 h-4" aria-hidden="true" />}
           <span>{t.compareButton}</span>
         </button>
 
         {error && (
-          <p className="mt-4 text-xs text-rose-400 bg-rose-950/40 border border-rose-800 p-3 rounded-xl">
+          <p role="alert" className={`mt-4 text-xs border p-3 rounded-xl ${
+            isDark ? 'text-rose-300 bg-rose-950/40 border-rose-800' : 'text-rose-800 bg-rose-50 border-rose-200'
+          }`}>
             {error}
           </p>
         )}
 
         {/* Comparison Result Cards */}
         {weatherA && weatherB && (
-          <div className="grid grid-cols-2 gap-4 mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
             {[weatherA, weatherB].map((item, idx) => (
               <div
                 key={idx}
@@ -133,7 +135,7 @@ export default function CityComparison({ isOpen, onClose, language, theme = 'dar
                 }`}
               >
                 <h3 className="font-bold text-base">{localizeCityName(item.location_name, language)}</h3>
-                <p className={`text-xs capitalize ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{item.weather_description}</p>
+                <p className={`text-xs capitalize ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{item.weather_description}</p>
                 <div className="text-3xl font-extrabold my-2">
                   {formatLocalizedNumber(Math.round(item.temperature), language)}°C
                 </div>

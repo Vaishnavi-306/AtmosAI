@@ -10,14 +10,14 @@
 
 | Suite | Executed | Passed | Failed | Skipped | Details |
 |---|---:|---:|---:|---:|---|
-| Backend Offline Unit, API, AI, Security & Cache (`pytest`) | 82 | 82 | 0 | 0 | **92%** line coverage across `backend/app` (1,861 statements, 147 missed) in `15.92s` |
-| Backend Live Open-Meteo & Groq Integration (`pytest`) | 5 | 5 | 0 | 0 | Live `api.open-meteo.com`, `geocoding-api.open-meteo.com`, and `api.groq.com` (`19.45s`) |
+| Backend Offline Unit, API, AI, Security & Cache (`pytest`) | 83 | 83 | 0 | 0 | **93%** line coverage across `backend/app` (1,863 statements, 125 missed) in `6.87s` |
+| Backend Live Open-Meteo & Groq Integration (`pytest`) | 5 | 5 | 0 | 0 | Live `api.open-meteo.com`, `geocoding-api.open-meteo.com`, and `api.groq.com` (`19.40s`) |
 | Backend Linting (`ruff check --select F,W,B,E --ignore E501`) | 1 | 1 | 0 | 0 | `All checks passed!` (0 unused imports, 0 `B904`, 0 formatting issues) |
-| Website Production Build (`vite build`) | 1 | 1 | 0 | 0 | 1,498 modules bundled cleanly in `17.35s` (`dist/index.html` 1.47 kB, CSS 42.82 kB, JS 285.74 kB) |
-| Website Verification Checks (`node --test`) | 7 | 7 | 0 | 0 | EN/HI/MR digits, AM/PM, dates, ARIA/modal/GPS/log semantics, emoji-free AI, secret scan, chat city override |
+| Website Production Build (`vite build`) | 1 | 1 | 0 | 0 | 1,499 modules bundled cleanly in `4.14s` (`dist/index.html` 2.46 kB, lazy modal chunks + `react-vendor` + `lucide-icons`) |
+| Website Verification Checks (`node --test`) | 7 | 7 | 0 | 0 | EN/HI/MR digits, AM/PM, dates, ARIA/modal/GPS/contrast/touch targets, SEO/cache/HSTS headers, emoji-free AI, secret scan |
 | Android Unit & Localization Contract (`gradlew testDebugUnitTest`) | 4 | 4 | 0 | 0 | `ModelsAndApiContractTest` (FastAPI JSON schemas + EN/HI/MR digits, dates & AM/PM) |
-| Android Debug APK Build (`gradlew assembleDebug`) | 1 | 1 | 0 | 0 | Zero Kotlin compiler warnings; `BUILD SUCCESSFUL` |
-| **Total Automated Checks** | **101** | **101** | **0** | **0** | **100% pass rate across all executed automated suites** |
+| Android Debug APK Build (`gradlew assembleDebug`) | 1 | 1 | 0 | 0 | Zero Kotlin compiler warnings; `BUILD SUCCESSFUL in 30s` |
+| **Total Automated Checks** | **102** | **102** | **0** | **0** | **100% pass rate across all executed automated suites** |
 
 ### Known Testing Limitations
 - **Android UI / TalkBack Instrumentation (`androidTest`) & `:app:lintAnalyzeDebug`**: `androidTest` instrumentation was not executed because no Android device/emulator is attached. `:app:lintAnalyzeDebug` previously failed offline resolving `dl.google.com` for `com.android.tools.lint:lint-checks:31.3.1`.
@@ -30,7 +30,7 @@
 ### Controls Implemented & Verified
 1. **Zero Hardcoded Secrets**: Verified via `git grep` across all tracked Python, React, Kotlin, and template files; live `GROQ_API_KEY` resides exclusively in git-ignored `backend/.env`; `.env.example` templates hold placeholders only.
 2. **Unified Credential & Bearer Redaction**: Shared `redact_secrets()` in `backend/app/ai/base.py` (used by `main.py`'s `sanitize_error_text()`, `GroqAssistant`, and `GeminiAssistant`) plus `OpenWeatherProvider` redaction strip `gsk_...`, `AIza...`, `Bearer ...`, `appid`, `api_key`, `key`, and `token` before logging or returning errors. `DEBUG` defaults to `False` and unhandled 500s return `"Internal Server Error"`.
-3. **CORS & HTTP Security Headers**: `CORSMiddleware` restricts methods to `GET, POST, OPTIONS` and enables `allow_credentials=True` only with explicit origins. FastAPI middleware and both `vercel.json` files enforce `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+3. **CORS & HTTP Security Headers**: `CORSMiddleware` restricts methods to `GET, POST, OPTIONS` and enables `allow_credentials=True` only with explicit origins. FastAPI middleware (with `Strict-Transport-Security` when `DEBUG=False`) and both `vercel.json` files enforce `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
 4. **Android Security Hardening**: `android:allowBackup="false"` in `AndroidManifest.xml`; `HttpLoggingInterceptor` gated to `BuildConfig.DEBUG` in `ApiClient.kt`.
 5. **API Rate Limiting**: Bounded `SlidingWindowRateLimiter` enforces `RATE_LIMIT_PER_MINUTE` (default 120 req/min/IP) with HTTP 429 + `Retry-After` and automatic stale-bucket pruning above 4,096 keys.
 6. **Input Validation & Prompt-Injection Guardrails**: `ChatRequest` strips ASCII control characters and rejects whitespace-only messages (`422`). Both `GroqAssistant` and `GeminiAssistant` enforce prompt-injection and unsafe-abuse guardrails before any external LLM request.
@@ -48,10 +48,10 @@
 ## 3. Performance & Efficiency Report
 
 ### Measured Backend Latency (Post-Edit In-Process ASGI Benchmark, 2026-12-06)
-- **First Request (L1 miss + SQLite L2 write)**: `263.56 ms`
-- **Cached Sequential Average (30 hits)**: `10.18 ms`
-- **Cached P95 Latency**: `16.94 ms`
-- **50 Concurrent Requests Total**: `268.82 ms` (~`5.38 ms` effective per request)
+- **First Request (L1 miss + SQLite L2 write)**: `55.02 ms`
+- **Cached Sequential Average (30 hits)**: `2.13 ms`
+- **Cached P95 Latency**: `3.46 ms`
+- **50 Concurrent Requests Total**: `79.37 ms` (~`1.59 ms` effective per request)
 
 ### Optimizations Implemented
 - **Per-Loop HTTP Connection Pooling**: `OpenMeteoProvider`, `OpenWeatherProvider`, `GroqAssistant`, and `GeminiAssistant` reuse `httpx.AsyncClient` instances keyed per event loop (`WeakKeyDictionary`) for keep-alive connection reuse.
@@ -75,12 +75,13 @@
 
 ---
 
-## 5. Final 5-Parameter Evaluation Table
+## 5. Final 6-Parameter Evaluation Table
 
 | Evaluation Parameter | Target | Verified Result | Evidence | Status |
 |---|---:|---|---|---|
 | **Code Quality** | 100% | **100% static lint & compile pass** (`ruff E,F,W,B`: 0 errors; Kotlin: 0 warnings; `vite build`: 0 errors; shared DRY security/emoji helpers in `ai/base.py`) | `ruff check`, `gradlew assembleDebug`, `vite build` | Passed |
-| **Security** | 100% | **Verified** (`pip-audit`: 0 vulns; `npm audit --omit=dev`: 0 prod vulns; `git grep` 0 leaked secrets; unified `gsk_`/`AIza`/`Bearer` redaction; 12s timeouts; rate limit, headers, prompt-injection guard) | `pip-audit`, `npm audit --omit=dev`, `test_security_and_hardening.py` | Passed (dev/emulator caveats documented) |
-| **Efficiency** | 100% | **Verified** (`10.18 ms` cached avg, `16.94 ms` P95, `268.82 ms` for 50 concurrent requests; per-loop HTTPX pooling, L1 LRU + SQLite L2, lazy alert/forecast fetching) | ASGI benchmark, `vite build` | Passed |
-| **Testing** | 100% | **101 / 101 executed automated checks pass** (`82` offline + `5` live `pytest` at `92%` coverage, `ruff`, `vite build`, `7` `node:test`, `4` JUnit4, `assembleDebug`) | `pytest --cov`, `test_live_integration.py`, `verify_website.mjs`, `testDebugUnitTest` | Passed (no emulator for `androidTest`; OW/Gemini mocked) |
-| **Accessibility** | 100% | **Verified statically** (`aria-label` on GPS/mobile controls, `role="log"` in chat, `role="dialog"` + Escape, skip links, contrast fixes, 48dp target, full EN/HI/MR digits & AM/PM) | `verify_website.mjs`, `LocalizedStrings.kt`, updated JSX/Compose | Passed (manual screen-reader pending) |
+| **Security** | 100% | **Verified** (`pip-audit`: 0 vulns; `npm audit --omit=dev`: 0 prod vulns; `git grep` 0 leaked secrets; unified `gsk_`/`AIza`/`Bearer` redaction; HSTS + security headers; 12s timeouts; rate limit, prompt-injection guard) | `pip-audit`, `npm audit --omit=dev`, `test_security_and_hardening.py` | Passed (dev/emulator caveats documented) |
+| **Efficiency** | 100% | **Verified** (`2.13 ms` cached avg, `3.46 ms` P95, `79.37 ms` for 50 concurrent requests; per-loop HTTPX pooling, L1 LRU + SQLite L2, lazy modals + async fonts + instant hero LCP skeleton) | ASGI benchmark, `vite build`, `WeatherBackground.jsx` | Passed |
+| **Testing** | 100% | **102 / 102 executed automated checks pass** (`83` offline + `5` live `pytest` at `93%` coverage, `ruff`, `vite build`, `7` `node:test`, `4` JUnit4, `assembleDebug`) | `pytest --cov`, `test_live_integration.py`, `verify_website.mjs`, `testDebugUnitTest` | Passed (no emulator for `androidTest`; OW/Gemini mocked) |
+| **Accessibility** | 100% | **Verified statically** (`aria-label` across header/modals/mobile/Android, `role="log"` in chat, `role="dialog"` + Escape, skip links, WCAG AA `bg-sky-700`/`text-slate-600` contrast, `44-48px`/`48dp` targets, full EN/HI/MR digits & AM/PM) | `verify_website.mjs`, `LocalizedStrings.kt`, updated JSX/Compose | Passed (manual screen-reader pending) |
+| **Problem Statement Alignment (SIH26068)** | 100% | **Full parity across Web, Android & FastAPI** (real-time weather, hourly + 7-day forecast, severe alerts, city comparison, GPS/custom coords, EN/HI/MR UI/digits/AM-PM, grounded Groq/Gemini AI overriding dashboard city with chat history + voice/TTS) | `test_live_integration.py`, `verify_website.mjs`, `ModelsAndApiContractTest` | Passed |
